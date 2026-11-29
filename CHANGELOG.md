@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
+
+**release date:** 2026-11-29
 
   - Fixed: a subtitle image that replaces the image on the screen, with no
     clear before it, is a new subtitle. Before, pgsrip did not read it and
     the subtitle before it stayed on the screen in its place
+  - Fixed: the `rapidocr` extra supports rapidocr 3.10
 
 ## 0.3.0
 
