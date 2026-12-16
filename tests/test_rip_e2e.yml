@@ -125,7 +125,7 @@
     name: movie.mkv
     tracks:
       - {language: en, enabled: false, cues: 1, texts: ['Disabled']}
-  output: ['0 PGS subtitle collected']
+  output: ['0 subtitle collected']
   expected: {}
 
 - name: --with includes only the flagged tracks

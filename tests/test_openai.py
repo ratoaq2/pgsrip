@@ -285,7 +285,7 @@ def test_a_failed_request_fails_the_track_and_writes_no_srt(
     result = rip('--engine', 'openai', '--openai-url', server.url, '-w', '1', str(media_dir))
 
     assert result.exit_code == 1, result.output
-    assert '1 PGS subtitle could not be ripped' in result.output
+    assert '1 subtitle could not be ripped' in result.output
     assert message in result.output
     # a scrubbed sample cannot reproduce a server failure
     assert 'pgsrip scrub' not in result.output

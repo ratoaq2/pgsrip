@@ -13,7 +13,7 @@ from babelfish import Language
 from pgsrip.media_path import MediaPath
 from pgsrip.options import Options
 from pgsrip.sources import EXTENSIONS, SOURCES
-from pgsrip.sources.base import Source, SourceError, Track
+from pgsrip.sources.base import Format, Source, SourceError, Track
 
 if typing.TYPE_CHECKING:
     from pgsrip.writers.base import Writer
@@ -103,8 +103,12 @@ class Subtitle:
         return self.temp_dir if self.workspace is not None and self.workspace.keep else None
 
     def read(self) -> bytes:
-        """The PGS data of the track."""
+        """The data of the track: the bytes of the `.sup` file, or of the `.idx` file."""
         return self.extraction.read(self)
+
+    def extracted_path(self) -> str:
+        """The extracted file of the track: a `.sup` file, or a `.idx` file with its `.sub` file next to it."""
+        return self.extraction.extracted_path(self)
 
     def output_path(self, writer: Writer) -> MediaPath:
         return self.output_base.replace(extension=writer.extension)
@@ -146,7 +150,7 @@ class Extraction:
         self.path = path
         #: the subtitles that the next call extracts, if they are not on disk
         self.pending: list[Subtitle] = []
-        #: the .sup path of each extracted track, by track id
+        #: the path of each extracted track, by track id
         self._paths: dict[int, str] = {}
         self._error: Exception | None = None
 
@@ -155,7 +159,9 @@ class Extraction:
         targets: dict[int, str] = {}
         for target in dict.fromkeys([subtitle, *self.pending]):
             if target.track.id not in self._paths:
-                targets[target.track.id] = os.path.join(target.temp_dir, f'{target.track.id}.{target.language}.sup')
+                extension = 'idx' if target.track.format is Format.VOBSUB else 'sup'
+                name = f'{target.track.id}.{target.language}.{extension}'
+                targets[target.track.id] = os.path.join(target.temp_dir, name)
 
         logger.debug('Extracting %d tracks from %s', len(targets), self.path)
         self._paths.update(self.source.extract(str(self.path), targets))
@@ -166,7 +172,8 @@ class Extraction:
             self.pending.remove(subtitle)
         self._paths.pop(subtitle.track.id, None)
 
-    def read(self, subtitle: Subtitle) -> bytes:
+    def extracted_path(self, subtitle: Subtitle) -> str:
+        """The extracted file of the subtitle. Extract it on the first call."""
         if self._error is None and subtitle.track.id not in self._paths:
             try:
                 self.extract(subtitle)
@@ -176,7 +183,10 @@ class Extraction:
         if self._error is not None:
             raise self._error
 
-        with open(self._paths[subtitle.track.id], mode='rb') as f:
+        return self._paths[subtitle.track.id]
+
+    def read(self, subtitle: Subtitle) -> bytes:
+        with open(self.extracted_path(subtitle), mode='rb') as f:
             return f.read()
 
 

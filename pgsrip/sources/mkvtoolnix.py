@@ -3,10 +3,12 @@ import typing
 from subprocess import CalledProcessError, check_output
 
 from pgsrip.diagnostics import Check, check_executable
-from pgsrip.sources.base import Source, SourceError, Track
+from pgsrip.sources.base import Format, Source, SourceError, Track
 
 MKVTOOLNIX_EXECUTABLES = ('mkvmerge', 'mkvextract')
 MKVTOOLNIX_HINT = 'Install MKVToolNix: https://mkvtoolnix.download/downloads.html'
+#: the format of each subtitle codec of `mkvmerge -i -F json` that pgsrip reads
+CODECS = {'HDMV PGS': Format.PGS, 'VobSub': Format.VOBSUB}
 
 
 def run(args: list[str], action: str) -> bytes:
@@ -35,6 +37,8 @@ def track_from_json(track: dict[str, typing.Any]) -> Track:
             'commentary': properties.get('flag_commentary'),
             'descriptive': properties.get('flag_text_descriptions'),
         },
+        # `probe` keeps only the codecs of CODECS
+        format=CODECS.get(track.get('codec', ''), Format.PGS),
     )
 
 
@@ -49,9 +53,7 @@ class MkvToolNixSource(Source):
     def probe(self, path: str) -> list[Track]:
         metadata = json.loads(run(['mkvmerge', '-i', '-F', 'json', path], 'read the file'))
         return [
-            track_from_json(t)
-            for t in metadata.get('tracks', [])
-            if t['type'] == 'subtitles' and t['codec'] == 'HDMV PGS'
+            track_from_json(t) for t in metadata.get('tracks', []) if t['type'] == 'subtitles' and t['codec'] in CODECS
         ]
 
     def extract(self, path: str, targets: dict[int, str]) -> dict[int, str]:

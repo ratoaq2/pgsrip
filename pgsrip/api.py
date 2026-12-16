@@ -15,6 +15,7 @@ from pgsrip.engines.base import OcrEngine
 from pgsrip.engines.chain import read_cues
 from pgsrip.engines.rapidocr import RapidOcrEngine
 from pgsrip.engines.tesseract import TesseractEngine
+from pgsrip.formats import vobsub
 from pgsrip.formats.item import Item
 from pgsrip.formats.pgs import CorruptDataError, DisplaySet, read_display_sets, read_items
 from pgsrip.media import Media, Subtitle
@@ -22,7 +23,8 @@ from pgsrip.options import Options
 from pgsrip.postprocessors.base import PostProcessor
 from pgsrip.postprocessors.cleanit import CleanitPostProcessor
 from pgsrip.sources import EXTENSIONS
-from pgsrip.sources.base import SourceError
+from pgsrip.sources.base import Format, SourceError
+from pgsrip.sources.vobsub import sub_path
 from pgsrip.writers.base import Writer
 from pgsrip.writers.srt import SrtWriter
 
@@ -195,8 +197,14 @@ def rip(subtitle: Subtitle, options: Options | None = None) -> bool:
 
 
 def decode(subtitle: Subtitle) -> list[Item]:
-    """Read and decode the data of the subtitle. With a debug directory, write the display sets there."""
+    """Read and decode the data of the subtitle. With a debug directory, write the PGS display sets there."""
     logger.info('Decoding %s', subtitle)
+    if subtitle.track.format is Format.VOBSUB:
+        idx_path = subtitle.extracted_path()
+        with open(sub_path(idx_path), mode='rb') as f:
+            sub_data = f.read()
+        return vobsub.read_items(subtitle.read(), sub_data, subtitle.track.id, str(subtitle))
+
     display_sets = list(read_display_sets(subtitle.read(), str(subtitle)))
     if subtitle.debug_dir:
         dump_display_sets(subtitle.debug_dir, display_sets)

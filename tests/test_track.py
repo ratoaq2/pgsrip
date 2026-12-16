@@ -23,9 +23,10 @@ def test_scenarios(track, expected):
     actual = track_from_json(track)
 
     # then
-    fields = {**vars(actual), **dataclasses.asdict(actual.flags)}
+    fields = {**vars(actual), **dataclasses.asdict(actual.flags), 'format': actual.format.value}
     del fields['flags']
-    assert {k: v for k, v in fields.items() if v is not None and v is not False} == expected
+    # a scenario leaves out the default values: None, False, and the pgs format
+    assert {k: v for k, v in fields.items() if v is not None and v is not False and v != 'pgs'} == expected
 
 
 def _pgs_track(**properties):

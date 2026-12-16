@@ -38,6 +38,7 @@ from pgsrip.media import Media, Subtitle, Workspace
 from pgsrip.media_path import MediaPath
 from pgsrip.options import Options
 from pgsrip.sources import source_checks
+from pgsrip.sources.base import Format
 from pgsrip.track_flags import FLAG_CHOICES
 from pgsrip.utils import MAX_DEFAULT_WORKERS
 from pgsrip.writers import WRITERS
@@ -114,7 +115,7 @@ def echo_failures(failures: list[tuple[Subtitle, Exception]], log_file: str | No
     click.echo()
     click.echo(
         f'{click.style(str(len(failures)), bold=True, fg="red")} '
-        f'PGS subtitle{"s" if len(failures) > 1 else ""} could not be ripped:'
+        f'subtitle{"s" if len(failures) > 1 else ""} could not be ripped:'
     )
     for subtitle, error in failures[:MAX_REPORTED_PATHS]:
         click.echo(f'  {subtitle}: <{type(error).__name__}> {error}')
@@ -267,7 +268,7 @@ class DefaultGroup(click.Group):
 @click.group(cls=DefaultGroup, default='rip')
 @click.version_option(__version__)
 def pgsrip() -> None:
-    """Rip your PGS subtitles."""
+    """Rip your PGS and VobSub subtitles."""
 
 
 config_option = click.option(
@@ -415,7 +416,7 @@ def rip(
     path: tuple[str, ...],
     **plugin_params: typing.Any,
 ) -> None:
-    """Rip the PGS subtitles of each media PATH into subtitle files."""
+    """Rip the PGS and VobSub subtitles of each media PATH into subtitle files."""
     try:
         configure_logging(ctx, debug, log_file)
     except OSError as e:
@@ -452,7 +453,7 @@ def rip(
     hidden = debug or verbose > 0
     medias_progressbar = click.progressbar(
         media_files,
-        label='Collecting PGS subtitles',
+        label='Collecting subtitles',
         item_show_func=lambda item: str(item or ''),
         hidden=hidden,
     )
@@ -464,7 +465,7 @@ def rip(
     # report collected medias
     report = (
         f'{click.style(str(len(collected_subtitles)), bold=True, fg="green")} '
-        f'PGS subtitle{"s" if len(collected_subtitles) > 1 else ""} collected '
+        f'subtitle{"s" if len(collected_subtitles) > 1 else ""} collected '
         f'from {click.style(str(len(media_files)), bold=True, fg="green")} '
         f'file{"s" if len(media_files) > 1 else ""}'
     )
@@ -514,7 +515,7 @@ def rip(
     # report ripped subtitles
     click.echo(
         f'{click.style(str(ripped_count), bold=True, fg="green")} '
-        f'PGS subtitle{"s" if ripped_count > 1 else ""} ripped from '
+        f'subtitle{"s" if ripped_count > 1 else ""} ripped from '
         f'{click.style(str(len(media_files)), bold=True, fg="blue")} '
         f'file{"s" if len(media_files) > 1 else ""}'
     )
@@ -618,7 +619,7 @@ def scrub(
     log_file: str | None,
     path: tuple[str, ...],
 ) -> None:
-    """Copy the PGS subtitles of each media PATH without the subtitle images.
+    """Copy the PGS subtitles of each media PATH without the subtitle images. VobSub subtitles are skipped.
 
     The result is a .sup file that pgsrip reads like any other one. It keeps the timing, the
     layout and the palettes, which is what almost every bug is about, and it is small enough to
@@ -674,7 +675,17 @@ def scrub_media_files(
     written: list[str] = []
     failed = 0
     for media in medias:
-        for subtitle in media.subtitles(options, workspace):
+        subtitles = media.subtitles(options, workspace)
+        # release the other formats first: the extraction of a PGS track does not extract them
+        for subtitle in subtitles:
+            if subtitle.track.format is not Format.PGS:
+                click.echo(click.style(f'Skipping {subtitle}: scrub supports only PGS subtitles', fg='yellow'))
+                subtitle.extraction.release(subtitle)
+
+        for subtitle in subtitles:
+            if subtitle.track.format is not Format.PGS:
+                continue
+
             with subtitle:
                 try:
                     data, stats = scrub_data(subtitle.read(), str(subtitle), redaction, kept, selected)
