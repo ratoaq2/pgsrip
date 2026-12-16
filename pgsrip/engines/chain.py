@@ -15,7 +15,7 @@ if typing.TYPE_CHECKING:
     from babelfish import Language
 
     from pgsrip.engines.base import OcrEngine
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 logger = logging.getLogger(__name__)
 

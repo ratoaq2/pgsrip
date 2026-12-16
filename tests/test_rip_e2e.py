@@ -23,7 +23,8 @@ from pgsrip.api import decode, rip
 from pgsrip.cli import pgsrip
 from pgsrip.engines.base import Reading
 from pgsrip.engines.tesseract import BORDER, MAX_TESS_DIMENSION, Composite, Gap, TesseractEngine
-from pgsrip.formats.pgs import Item, read_display_sets, read_items
+from pgsrip.formats.item import Item
+from pgsrip.formats.pgs import read_display_sets, read_items
 from pgsrip.media import Media, Workspace
 from pgsrip.options import Options
 from pgsrip.utils import MAX_DEFAULT_WORKERS, default_workers

@@ -9,7 +9,7 @@ if typing.TYPE_CHECKING:
     from babelfish import Language
 
     from pgsrip.diagnostics import Check
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 
 class OcrError(PgsripError):

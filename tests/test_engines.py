@@ -24,14 +24,14 @@ from pgsrip.engines.chain import read_cues
 from pgsrip.engines.rapidocr import RAPIDOCR_HINT, RapidOcrEngine
 from pgsrip.engines.tesseract import MAX_TESS_DIMENSION, TESSERACT_HINT, Composite, Gap, TesseractEngine
 from pgsrip.engines.tsv import TsvResult
-from pgsrip.formats.pgs import Box
+from pgsrip.formats.item import Box
 from pgsrip.options import Options
 from pgsrip.plugin import PluginOption
 
 from .fabricate import SAMPLE
 
 if typing.TYPE_CHECKING:
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 
 class PluginEngine(OcrEngine):

@@ -23,7 +23,7 @@ from pgsrip.utils import cache_dir, default_workers, is_writable, split_lines
 if typing.TYPE_CHECKING:
     from babelfish import Language
 
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 logger = logging.getLogger(__name__)
 

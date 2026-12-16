@@ -6,7 +6,7 @@ import typing
 from pgsrip.utils import format_time
 
 if typing.TYPE_CHECKING:
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 
 @dataclasses.dataclass

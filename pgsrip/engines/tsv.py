@@ -1,6 +1,6 @@
 import typing
 
-from pgsrip.formats.pgs import Box
+from pgsrip.formats.item import Box
 
 #: the level of a word in the TSV output of tesseract
 WORD_LEVEL = 5

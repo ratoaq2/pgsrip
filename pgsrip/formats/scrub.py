@@ -18,8 +18,8 @@ import numpy as np
 import numpy.typing as npt
 
 from pgsrip.errors import PgsripError
+from pgsrip.formats.item import MIN_INK_LUMINANCE
 from pgsrip.formats.pgs import (
-    MIN_INK_LUMINANCE,
     OBJECT_HEADER_SIZE,
     SIZE_FIELD_OFFSET,
     DisplaySet,

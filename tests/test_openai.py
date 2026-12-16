@@ -23,7 +23,7 @@ from pgsrip.engines.openai import API_KEY_ENV, OpenAiEngine, OpenAiError
 from pgsrip.engines.tesseract import TesseractEngine
 
 if typing.TYPE_CHECKING:
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 
 class StubServer:

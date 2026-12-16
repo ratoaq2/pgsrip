@@ -21,7 +21,7 @@ from pgsrip.formats.scrub import Redaction, scrub_display_sets
 
 if typing.TYPE_CHECKING:
     from pgsrip.engines.tesseract import Composite
-    from pgsrip.formats.pgs import Box, Item
+    from pgsrip.formats.item import Box, Item
     from pgsrip.media import Subtitle
 
 SAMPLE = os.path.join(os.path.dirname(__file__), 'samples', 'placeholder.en.sup')

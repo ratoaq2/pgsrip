@@ -15,7 +15,8 @@ from pgsrip.engines.base import OcrEngine
 from pgsrip.engines.chain import read_cues
 from pgsrip.engines.rapidocr import RapidOcrEngine
 from pgsrip.engines.tesseract import TesseractEngine
-from pgsrip.formats.pgs import CorruptDataError, DisplaySet, Item, read_display_sets, read_items
+from pgsrip.formats.item import Item
+from pgsrip.formats.pgs import CorruptDataError, DisplaySet, read_display_sets, read_items
 from pgsrip.media import Media, Subtitle
 from pgsrip.options import Options
 from pgsrip.postprocessors.base import PostProcessor
