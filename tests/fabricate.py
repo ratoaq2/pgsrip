@@ -61,7 +61,7 @@ class TrackSpec:
     cues: int = 3  # 0 gives an unreadable track
     texts: tuple[str, ...] = ()  # what the fake OCR reads back, one per cue, '\n' for two lines
     confidences: tuple[int, ...] = ()  # first-pass confidence per cue
-    codec: str = 'HDMV PGS'  # fake only
+    codec: str = 'HDMV PGS'  # 'VobSub' gives a VobSub track (`vobsub_payload`)
     type: str = 'subtitles'  # fake only
     track_id: int | None = None  # fake only: a non-contiguous mkvmerge id
     language_ietf: str | None = None  # fake only: a raw, possibly unparseable tag
@@ -86,6 +86,20 @@ def payload(cues: int = 3) -> bytes:
         _PAYLOAD_CACHE[cues] = data
 
     return _PAYLOAD_CACHE[cues]
+
+
+def write_payload(track: TrackSpec, path: str) -> None:
+    """Write the data of the track: the .sup file, or for VobSub the .idx file and the .sub file next to it."""
+    if track.codec == VOBSUB_CODEC:
+        idx, sub = vobsub_payload(track.cues)
+        with open(path, mode='wb') as f:
+            f.write(idx)
+        with open(os.path.splitext(path)[0] + '.sub', mode='wb') as f:
+            f.write(sub)
+        return
+
+    with open(path, mode='wb') as f:
+        f.write(payload(track.cues))
 
 
 def _track_id(spec: TrackSpec, index: int) -> int:
@@ -148,8 +162,7 @@ class FakeMkvToolNix:
                 id_str, _, out_file = target.partition(':')
                 track_id = int(id_str)
                 track = next(t for i, t in enumerate(spec.tracks) if _track_id(t, i) == track_id)
-                with open(out_file, mode='wb') as f:
-                    f.write(payload(track.cues))
+                write_payload(track, out_file)
             return b''
 
         raise ValueError(f'Unexpected command: {cmd}')
@@ -313,10 +326,10 @@ def fabricate_real(media_dir: str, payload_dir: str, media_specs: list[MediaSpec
     for spec in media_specs:
         cmd = ['mkvmerge', '-o', os.path.join(media_dir, spec.name)]
         for i, track in enumerate(spec.tracks):
-            sup_path = os.path.join(payload_dir, f'{os.path.splitext(spec.name)[0]}-{i}.sup')
-            with open(sup_path, mode='wb') as f:
-                f.write(payload(track.cues))
-            cmd += mkvmerge_args(track) + [sup_path]
+            extension = 'idx' if track.codec == VOBSUB_CODEC else 'sup'
+            payload_path = os.path.join(payload_dir, f'{os.path.splitext(spec.name)[0]}-{i}.{extension}')
+            write_payload(track, payload_path)
+            cmd += mkvmerge_args(track) + [payload_path]
 
         # mkvmerge exits 1 on warnings, so a plain check_output/check=True would treat those as failures.
         result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -468,3 +481,18 @@ def vobsub_pair(
             sub += b'\x00' * (-len(sub) % 2048)
 
     return '\r\n'.join(lines).encode('ascii') + b'\r\n', sub
+
+
+VOBSUB_CODEC = 'VobSub'
+#: 180 units of 1024/90000 s: exactly 2048 ms
+VOBSUB_STOP_DELAY = 180
+
+
+def vobsub_payload(cues: int = 3) -> tuple[bytes, bytes]:
+    """The `.idx` and the `.sub` bytes of an English VobSub track with `cues` subtitles.
+
+    The subtitles start at 1 s, 4 s, 7 s, ..., like `payload`. Each one shows for 2048 ms.
+    """
+    rows = ((0, 1, 1, 1, 0), (0, 1, 0, 1, 0), (0, 1, 1, 1, 0))
+    pictures = tuple(VobSubPicture(rows, 1000 + 3000 * i, VOBSUB_STOP_DELAY) for i in range(cues))
+    return vobsub_pair([VobSubTrack('en', 0, pictures)])
