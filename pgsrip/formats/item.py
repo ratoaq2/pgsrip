@@ -12,6 +12,8 @@ from pgsrip.utils import format_time
 
 #: a palette entry at least this bright is ink (black in the decoded image), else background (white)
 MIN_INK_LUMINANCE = 128
+#: a subtitle with no end time ends before the next one, when the next one starts within this gap
+MAX_END_FIX_GAP_MS = 10_000
 
 
 class Box(typing.NamedTuple):

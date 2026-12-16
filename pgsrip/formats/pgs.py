@@ -8,7 +8,7 @@ import numpy as np
 import numpy.typing as npt
 
 from pgsrip.errors import PgsripError
-from pgsrip.formats.item import MIN_INK_LUMINANCE, Item
+from pgsrip.formats.item import MAX_END_FIX_GAP_MS, MIN_INK_LUMINANCE, Item
 from pgsrip.utils import format_time
 
 logger = logging.getLogger(__name__)
@@ -23,8 +23,6 @@ SIZE_FIELD_OFFSET = 11
 TICKS_PER_MS = 90
 #: the first object segment starts with: id (2), version (1), sequence (1), data length (3), width (2), height (2)
 OBJECT_HEADER_SIZE = 11
-#: a subtitle with no end time ends before the next one, when the next one starts within this gap
-MAX_END_FIX_GAP_MS = 10_000
 
 
 class CorruptDataError(PgsripError):

@@ -47,10 +47,16 @@
   `safe_get`, `to_time`). `read_items` groups the display sets. A group starts at an epoch start, at an
   acquisition point, or at a normal display set with a new image. `make_item` fixes or drops a corrupted
   group. Malformed input is frequent: see `docs/corrupted_data.md`.
+- `formats/vobsub.py` — VobSub (DVD subtitles): `read_idx` parses the `.idx` (palette, tracks, `delay:`,
+  `timestamp:`/`filepos:`). `read_items` reads the SPU of each timestamp from the PES packets of the substream
+  `0x20 + index` of the `.sub`, parses its control sequences (`read_control`), and makes the items.
+  `VobSubImage` decodes the 2-bit interlaced RLE. An idx with one track (from mkvextract) gives that track for
+  any index. Malformed input: see `docs/corrupted_data.md`.
 - `formats/item.py` — `Item`: one subtitle image with its times, cropped to its ink (`Item.box` is where the
   ink is on the screen). The input of the OCR engines, for all formats. Its `Image` decodes on first use
   (`Image.decode`), and `Item` keeps only the cropped bitmap. An `Item` has plain values: its times, its
-  image, and its window position are never None. `Box`, and `MIN_INK_LUMINANCE`: the ink rule of all formats.
+  image, and its window position are never None. `Box`. The rules of all formats: `MIN_INK_LUMINANCE` (the ink) and
+  `MAX_END_FIX_GAP_MS` (the fix of a missing end time).
 - `plugin.py` — `PluginOption`: the options that an engine or a post-processor declares for the CLI.
 - `cue.py` — `Cue`: the text result of one item. The post-processors and the writers get the cues.
 - `engines/chain.py` — `read_cues`: asks a chain of OCR engines for the text of each item, and returns the
