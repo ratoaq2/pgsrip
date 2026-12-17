@@ -102,8 +102,8 @@ class Subtitle:
         """The directory for the debug files, or None when the workspace does not keep the files."""
         return self.temp_dir if self.workspace is not None and self.workspace.keep else None
 
-    def read(self) -> bytes:
-        """The PGS data of the track."""
+    def read(self) -> tuple[bytes, ...]:
+        """The data of each file of the track, in the order of `track.format.extensions`."""
         return self.extraction.read(self)
 
     def output_path(self, writer: Writer) -> MediaPath:
@@ -146,7 +146,7 @@ class Extraction:
         self.path = path
         #: the subtitles that the next call extracts, if they are not on disk
         self.pending: list[Subtitle] = []
-        #: the .sup path of each extracted track, by track id
+        #: the path of the main file of each extracted track, by track id
         self._paths: dict[int, str] = {}
         self._error: Exception | None = None
 
@@ -155,7 +155,8 @@ class Extraction:
         targets: dict[int, str] = {}
         for target in dict.fromkeys([subtitle, *self.pending]):
             if target.track.id not in self._paths:
-                targets[target.track.id] = os.path.join(target.temp_dir, f'{target.track.id}.{target.language}.sup')
+                name = f'{target.track.id}.{target.language}{target.track.format.extensions[0]}'
+                targets[target.track.id] = os.path.join(target.temp_dir, name)
 
         logger.debug('Extracting %d tracks from %s', len(targets), self.path)
         self._paths.update(self.source.extract(str(self.path), targets))
@@ -166,7 +167,8 @@ class Extraction:
             self.pending.remove(subtitle)
         self._paths.pop(subtitle.track.id, None)
 
-    def read(self, subtitle: Subtitle) -> bytes:
+    def read(self, subtitle: Subtitle) -> tuple[bytes, ...]:
+        """The data of each file of the subtitle. Extract it on the first read."""
         if self._error is None and subtitle.track.id not in self._paths:
             try:
                 self.extract(subtitle)
@@ -176,8 +178,11 @@ class Extraction:
         if self._error is not None:
             raise self._error
 
-        with open(self._paths[subtitle.track.id], mode='rb') as f:
-            return f.read()
+        data = []
+        for path in subtitle.track.format.paths(self._paths[subtitle.track.id]):
+            with open(path, mode='rb') as f:
+                data.append(f.read())
+        return tuple(data)
 
 
 class Media:

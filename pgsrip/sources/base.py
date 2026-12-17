@@ -7,6 +7,7 @@ from babelfish import Language
 from trakit.api import trakit
 
 from pgsrip.errors import PgsripError
+from pgsrip.formats import Format
 from pgsrip.track_flags import ALTERNATE, TrackFlags
 
 if typing.TYPE_CHECKING:
@@ -17,30 +18,36 @@ class SourceError(PgsripError):
     """A source cannot read a media file, or no source for the file is installed."""
 
 
-def _parse_language(code: str | None) -> Language | None:
+def parse_language(code: str | None) -> Language | None:
     return Language.fromcleanit(code) or None if code else None
 
 
 @dataclasses.dataclass(frozen=True)
 class Track:
-    """A PGS track of a media, with no detail of the tool that reads it."""
+    """A subtitle track of a media, with no detail of the tool that reads it."""
 
     id: int
     name: str | None
     language: Language
     flags: TrackFlags
     disabled: bool = False
+    format: Format = Format.PGS
 
     @classmethod
     def create(
-        cls, id: int, name: str | None, language_tags: list[str | None], container_flags: dict[str, bool | None]
+        cls,
+        id: int,
+        name: str | None,
+        language_tags: list[str | None],
+        container_flags: dict[str, bool | None],
+        format: Format = Format.PGS,
     ) -> Track:
         """Merge the facts of the container with the guess from the track name.
 
         `language_tags` is in order of preference: the first tag that parses wins, else `und`.
         """
         expected_language = next(
-            (lang for lang in map(_parse_language, language_tags) if lang), Language.fromcleanit('und')
+            (lang for lang in map(parse_language, language_tags) if lang), Language.fromcleanit('und')
         )
         options = {'expected_language': expected_language} if expected_language else {}
         guess = trakit(name, options) if name else {}
@@ -57,11 +64,11 @@ class Track:
             alternate=guess.get('version') == ALTERNATE,
         )
         language = guess.get('language') or expected_language
-        return cls(id, name, language, flags, disabled=bool(container_flags.get('disabled')))
+        return cls(id, name, language, flags, disabled=bool(container_flags.get('disabled')), format=format)
 
 
 class Source(typing.Protocol):
-    """A tool that reads the PGS tracks of the media files with some extensions.
+    """A tool that reads the subtitle tracks of the media files with some extensions.
 
     `pgsrip.sources.SOURCES` is the built-in list, in order of preference.
     """
@@ -75,13 +82,14 @@ class Source(typing.Protocol):
         """The lines of `pgsrip doctor` for this tool."""
 
     def probe(self, path: str) -> list[Track]:
-        """The PGS tracks of the file.
+        """The PGS and VobSub tracks of the file.
 
         Raise FileNotFoundError when the tool is not installed, and SourceError when the tool cannot read the file.
         """
 
     def extract(self, path: str, targets: dict[int, str]) -> dict[int, str]:
-        """Extract the tracks with one call. `targets` maps a track id to a .sup path. Raise SourceError on failure.
+        """Extract the tracks with one call. `targets` maps a track id to a path. Raise SourceError on failure.
 
-        Return the .sup path of each track: a source can give another path than the target.
+        The target of a PGS track is a `.sup` path, and the target of a VobSub track is a `.idx` path: the `.sub`
+        file goes next to it. Return the path of each track: a source can give another path than the target.
         """

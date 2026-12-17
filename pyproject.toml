@@ -1,7 +1,7 @@
 [project]
 name = "pgsrip"
-version = "0.3.2-dev"
-description = "Rip your PGS subtitles"
+version = "0.4.0-dev"
+description = "Rip your PGS and VobSub subtitles"
 authors = [
     { name = "Rato" },
 ]
@@ -17,6 +17,9 @@ keywords = [
     "pgs",
     "sup",
     "sub",
+    "vobsub",
+    "idx",
+    "dvd",
     "metadata",
     "movie",
     "episode",

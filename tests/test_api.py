@@ -4,18 +4,30 @@ import shutil
 import tempfile
 from subprocess import CalledProcessError
 
+import pysrt
 import pytest
 from babelfish import Language
 
-from pgsrip.api import pending, prepare, rip, scan
+from pgsrip.api import Skipped, pending, prepare, rip, scan
 from pgsrip.engines.base import OcrEngine, Reading
-from pgsrip.formats.pgs import CorruptDataError
+from pgsrip.errors import CorruptDataError
+from pgsrip.formats import Format
 from pgsrip.media import Media, Workspace
 from pgsrip.options import Options
 from pgsrip.sources.base import SourceError
 from pgsrip.writers.srt import SrtWriter
 
-from .fabricate import SAMPLE, FakeMkvToolNix, MediaSpec, TrackSpec, fabricate_fake, payload
+from .fabricate import (
+    SAMPLE,
+    FakeMkvToolNix,
+    MediaSpec,
+    TrackSpec,
+    VobSubPicture,
+    VobSubTrack,
+    fabricate_fake,
+    payload,
+    vobsub_pair,
+)
 
 
 @pytest.fixture
@@ -89,7 +101,7 @@ def test_scan_discards_unsupported_extension(tmp_path):
 
     assert not collected
     assert [p.path for p in discarded] == [path]
-    assert discarded[0].reason == 'unsupported extension, expected one of .mks, .mkv, .sup'
+    assert discarded[0].reason == 'unsupported extension, expected one of .idx, .mks, .mkv, .sup'
 
 
 def test_scan_discards_when_mkvmerge_is_missing(tmp_path, mkvmerge):
@@ -115,7 +127,7 @@ def test_scan_discards_when_mkvmerge_fails(tmp_path, mkvmerge):
 @pytest.mark.parametrize(
     'name, error',
     [
-        ('mymedia.mp4', 'unsupported extension, expected one of .mks, .mkv, .sup'),
+        ('mymedia.mp4', 'unsupported extension, expected one of .idx, .mks, .mkv, .sup'),
         ('mymedia.mkv', 'mkvmerge not found. Install MKVToolNix: https://mkvtoolnix.download/downloads.html'),
     ],
 )
@@ -379,7 +391,7 @@ def test_subtitles_extracts_all_tracks_with_one_call(mkvextract):
             with subtitle:
                 data.append(subtitle.read())
 
-    assert data == [payload()] * 3
+    assert data == [(payload(),)] * 3
     assert len(calls) == 1
     assert [target.partition(':')[0] for target in calls[0][3:]] == ['0', '1', '2']
 
@@ -471,7 +483,7 @@ def test_a_subtitle_can_be_read_again_after_its_temp_dir_is_removed(mkvextract):
             with subtitle:
                 data.append(subtitle.read())
 
-    assert data == [payload()] * 2
+    assert data == [(payload(),)] * 2
     assert len(calls) == 2
 
 
@@ -524,3 +536,109 @@ def test_prepare_reports_a_language_that_an_engine_cannot_read(tmp_path):
     prepare(subtitles, Options(engines=[PreparedEngine({Language('eng')})]), reported.append)
 
     assert reported == ['PreparedEngine cannot read de']
+
+
+# --- VobSub -----------------------------------------------------------------------------------------------------
+
+
+def vobsub_track(index, language, starts=(1000, 4000)):
+    pictures = tuple(VobSubPicture(((0, 1, 1, 0), (0, 1, 1, 0)), start) for start in starts)
+    return VobSubTrack(language, index, pictures)
+
+
+def write_vobsub(directory, name, tracks):
+    """Write `<name>.idx` and `<name>.sub`. Return the path of the idx."""
+    idx, sub = vobsub_pair(tracks)
+    base = os.path.join(str(directory), name)
+    with open(base + '.idx', 'wb') as f:
+        f.write(idx)
+    with open(base + '.sub', 'wb') as f:
+        f.write(sub)
+
+    return base + '.idx'
+
+
+def srt_times(path):
+    return [(cue.start.ordinal, cue.end.ordinal) for cue in pysrt.open(str(path))]
+
+
+def test_scan_collects_an_idx_and_not_a_text_sub(tmp_path):
+    path = write_vobsub(tmp_path, 'movie', [vobsub_track(0, 'en')])
+    with open(tmp_path / 'other.sub', 'w') as f:
+        f.write('{1}{100}A MicroDVD subtitle\n')
+
+    result = scan(str(tmp_path))
+
+    assert [str(m) for m in result.media] == [path]
+    assert result.ignored == []
+
+
+def test_scan_ignores_an_idx_with_no_sub(tmp_path):
+    path = write_vobsub(tmp_path, 'movie', [vobsub_track(0, 'en')])
+    os.remove(tmp_path / 'movie.sub')
+
+    result = scan(path)
+
+    assert result.ignored == [Skipped(path, 'movie.sub not found next to the .idx file')]
+
+
+def test_each_track_of_an_idx_is_a_subtitle(tmp_path):
+    """The language comes from the idx, else from the file name. The flags come from the file name."""
+    path = write_vobsub(
+        tmp_path, 'movie.fr.forced', [vobsub_track(1, 'es'), vobsub_track(3, 'en'), vobsub_track(5, None)]
+    )
+
+    subtitles = Media(path).subtitles(Options())
+
+    assert [(s.track.id, s.track.format) for s in subtitles] == [
+        (1, Format.VOBSUB),
+        (3, Format.VOBSUB),
+        (5, Format.VOBSUB),
+    ]
+    assert [os.path.basename(str(s.output_path(SrtWriter()))) for s in subtitles] == [
+        'movie.es.forced.srt',
+        'movie.en.forced.srt',
+        'movie.fr.forced.srt',
+    ]
+
+
+def test_rip_an_idx_writes_the_file_of_each_track(tmp_path):
+    path = write_vobsub(tmp_path, 'movie', [vobsub_track(1, 'es', (1000,)), vobsub_track(3, 'en', (2000, 9000))])
+    options = Options(engines=[PreparedEngine()], post_processors=[])
+    subtitles = Media(path).subtitles(options)
+    prepare(subtitles, options)
+
+    assert all(rip(subtitle, options) for subtitle in subtitles)
+    assert srt_times(tmp_path / 'movie.es.srt') == [(1000, 3002)]
+    assert srt_times(tmp_path / 'movie.en.srt') == [(2000, 4002), (9000, 11002)]
+
+
+def test_rip_a_vobsub_track_of_an_mkv(tmp_path, monkeypatch):
+    idx, sub = vobsub_pair([vobsub_track(0, 'en', (1000,))])
+    vobsub = {'id': 4, 'type': 'subtitles', 'codec': 'VobSub', 'properties': {'language': 'eng', 'enabled_track': True}}
+    targets = []
+
+    def check_output(cmd, *args, **kwargs):
+        if cmd[0] == 'mkvmerge':
+            return json.dumps({'tracks': [pgs_track(2), vobsub]}).encode()
+        # mkvextract writes the idx and the sub of a VobSub track
+        for target in cmd[3:]:
+            track_id, _, path = target.partition(':')
+            targets.append(os.path.basename(path))
+            if track_id == '4':
+                with open(path, 'wb') as f:
+                    f.write(idx)
+                with open(os.path.splitext(path)[0] + '.sub', 'wb') as f:
+                    f.write(sub)
+        return b''
+
+    monkeypatch.setattr('pgsrip.sources.mkvtoolnix.check_output', check_output)
+    path = create_file(tmp_path, 'movie.mkv')
+    options = Options(engines=[PreparedEngine()], post_processors=[], all_tracks=True)
+    pgs, vobsub_subtitle = Media(path).subtitles(options)
+    prepare([vobsub_subtitle], options)
+
+    assert (pgs.track.format, vobsub_subtitle.track.format) == (Format.PGS, Format.VOBSUB)
+    assert rip(vobsub_subtitle, options)
+    assert targets == ['4.en.idx', '2.en.sup']
+    assert srt_times(tmp_path / 'movie.en.track2.srt') == [(1000, 3002)]

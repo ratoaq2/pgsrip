@@ -39,7 +39,8 @@ real.
   `tests/conftest.py`).
 - **`tests/fabricate.py`**: the fabrication API, pytest-free (builds bytes, dicts and argv lists, so it
   can be driven from a plain script). `TrackSpec`/`MediaSpec` dataclasses; `payload(cues)` slices the
-  committed sample with `scrub_display_sets`; `FakeMkvToolNix` answers `mkvmerge -i -F json` and
+  committed sample with `scrub_display_sets`; `TrackSpec(codec='VobSub')` gives a VobSub track instead, from
+  `vobsub_payload(cues)` (a fabricated `.idx`/`.sub` pair, `vobsub_pair`), in both backends; `FakeMkvToolNix` answers `mkvmerge -i -F json` and
   `mkvextract` from a registry of `MediaSpec`; `FakeTesseract` wraps `api.decode` to know the ripped track,
   wraps `TesseractEngine.read_pass` so the real image composition still runs (`Composite.placed` is real),
   wraps `Composite.from_items` to record every composite, and patches `pgsrip.engines.tesseract.tess.image_to_data` to read back

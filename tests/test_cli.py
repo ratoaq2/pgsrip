@@ -8,7 +8,7 @@ from pgsrip.cli import pgsrip
 from pgsrip.diagnostics import Check
 from pgsrip.formats.scrub import ScrubError
 
-from .fabricate import SAMPLE
+from .fabricate import SAMPLE, VobSubPicture, VobSubTrack, vobsub_pair
 
 
 def test_rip_help_lists_the_flag_selection_options():
@@ -88,3 +88,15 @@ def test_an_empty_age_is_an_error(tmp_path):
 
     assert result.exit_code == 2
     assert 'is not a valid age' in result.output
+
+
+def test_scrub_skips_a_vobsub_track(tmp_path):
+    idx, sub = vobsub_pair([VobSubTrack('en', 0, (VobSubPicture(((1,),), 1000),))])
+    (tmp_path / 'movie.idx').write_bytes(idx)
+    (tmp_path / 'movie.sub').write_bytes(sub)
+
+    result = CliRunner().invoke(pgsrip, ['scrub', '-o', str(tmp_path / 'out'), str(tmp_path / 'movie.idx')])
+
+    assert result.exit_code == 0
+    assert 'scrub supports only PGS subtitles' in result.output
+    assert not (tmp_path / 'out').exists()

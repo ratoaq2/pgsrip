@@ -21,7 +21,7 @@ from pgsrip.formats.scrub import Redaction, scrub_display_sets
 
 if typing.TYPE_CHECKING:
     from pgsrip.engines.tesseract import Composite
-    from pgsrip.formats.pgs import Box, Item
+    from pgsrip.formats.item import Box, Item
     from pgsrip.media import Subtitle
 
 SAMPLE = os.path.join(os.path.dirname(__file__), 'samples', 'placeholder.en.sup')
@@ -61,7 +61,7 @@ class TrackSpec:
     cues: int = 3  # 0 gives an unreadable track
     texts: tuple[str, ...] = ()  # what the fake OCR reads back, one per cue, '\n' for two lines
     confidences: tuple[int, ...] = ()  # first-pass confidence per cue
-    codec: str = 'HDMV PGS'  # fake only
+    codec: str = 'HDMV PGS'  # 'VobSub' gives a VobSub track (`vobsub_payload`)
     type: str = 'subtitles'  # fake only
     track_id: int | None = None  # fake only: a non-contiguous mkvmerge id
     language_ietf: str | None = None  # fake only: a raw, possibly unparseable tag
@@ -86,6 +86,20 @@ def payload(cues: int = 3) -> bytes:
         _PAYLOAD_CACHE[cues] = data
 
     return _PAYLOAD_CACHE[cues]
+
+
+def write_payload(track: TrackSpec, path: str) -> None:
+    """Write the data of the track: the .sup file, or for VobSub the .idx file and the .sub file next to it."""
+    if track.codec == VOBSUB_CODEC:
+        idx, sub = vobsub_payload(track.cues)
+        with open(path, mode='wb') as f:
+            f.write(idx)
+        with open(os.path.splitext(path)[0] + '.sub', mode='wb') as f:
+            f.write(sub)
+        return
+
+    with open(path, mode='wb') as f:
+        f.write(payload(track.cues))
 
 
 def _track_id(spec: TrackSpec, index: int) -> int:
@@ -148,8 +162,7 @@ class FakeMkvToolNix:
                 id_str, _, out_file = target.partition(':')
                 track_id = int(id_str)
                 track = next(t for i, t in enumerate(spec.tracks) if _track_id(t, i) == track_id)
-                with open(out_file, mode='wb') as f:
-                    f.write(payload(track.cues))
+                write_payload(track, out_file)
             return b''
 
         raise ValueError(f'Unexpected command: {cmd}')
@@ -313,13 +326,173 @@ def fabricate_real(media_dir: str, payload_dir: str, media_specs: list[MediaSpec
     for spec in media_specs:
         cmd = ['mkvmerge', '-o', os.path.join(media_dir, spec.name)]
         for i, track in enumerate(spec.tracks):
-            sup_path = os.path.join(payload_dir, f'{os.path.splitext(spec.name)[0]}-{i}.sup')
-            with open(sup_path, mode='wb') as f:
-                f.write(payload(track.cues))
-            cmd += mkvmerge_args(track) + [sup_path]
+            extension = 'idx' if track.codec == VOBSUB_CODEC else 'sup'
+            payload_path = os.path.join(payload_dir, f'{os.path.splitext(spec.name)[0]}-{i}.{extension}')
+            write_payload(track, payload_path)
+            cmd += mkvmerge_args(track) + [payload_path]
 
         # mkvmerge exits 1 on warnings, so a plain check_output/check=True would treat those as failures.
         result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if result.returncode > 1:
             output = result.stdout.decode(errors='replace')
             raise RuntimeError(f'mkvmerge failed ({result.returncode}) for {spec.name}: {output}')
+
+
+# --- VobSub -----------------------------------------------------------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class VobSubPicture:
+    """One subtitle of a fabricated VobSub track: its pixel values (0 to 3, rows of columns) and its times."""
+
+    values: tuple[tuple[int, ...], ...]
+    start: int  # ms, the idx timestamp
+    stop_delay: int | None = 176  # in units of 1024/90000 s, None for no stop command
+    start_delay: int = 0
+    left: int = 100
+    top: int = 400
+    colors: tuple[int, int, int, int] = (0, 1, 2, 3)  # palette index of the pixel values 0 to 3
+    alphas: tuple[int, int, int, int] = (0, 15, 15, 15)
+    extra_commands: bytes = b''  # put before the end of the first control sequence
+
+
+@dataclasses.dataclass(frozen=True)
+class VobSubTrack:
+    language: str | None
+    index: int
+    pictures: tuple[VobSubPicture, ...]
+    delays: dict[int, str] = dataclasses.field(default_factory=dict)  # picture position -> `delay:` value
+
+
+def _rle_code(length: int, value: int) -> list[int]:
+    """The nibbles of one run. A length of 0 fills the line."""
+    code = length << 2 | value
+    count = 1 if 0 < length < 4 else 2 if 4 <= length < 16 else 3 if 16 <= length < 64 else 4
+    return [(code >> (4 * shift)) & 0x0F for shift in reversed(range(count))]
+
+
+def _rle_rows(rows: list[tuple[int, ...]]) -> bytes:
+    nibbles: list[int] = []
+    for row in rows:
+        x = 0
+        while x < len(row):
+            value = row[x]
+            length = 1
+            while x + length < len(row) and row[x + length] == value and length < 255:
+                length += 1
+            # a run to the end of a line uses the fill code
+            nibbles += _rle_code(0 if x + length == len(row) and length > 3 else length, value)
+            x += length
+        if len(nibbles) % 2:
+            nibbles.append(0)
+
+    return bytes(nibbles[i] << 4 | nibbles[i + 1] for i in range(0, len(nibbles), 2))
+
+
+def _pack_nibbles(values: tuple[int, int, int, int]) -> bytes:
+    return bytes([values[3] << 4 | values[2], values[1] << 4 | values[0]])
+
+
+def vobsub_spu(picture: VobSubPicture) -> bytes:
+    """The SPU bytes of a picture: interlaced RLE data, then 2 control sequences."""
+    rows = list(picture.values)
+    top, bottom = _rle_rows(rows[0::2]), _rle_rows(rows[1::2])
+    width, height = len(rows[0]), len(rows)
+    left, right, upper, lower = picture.left, picture.left + width - 1, picture.top, picture.top + height - 1
+    area = bytes(
+        [
+            left >> 4,
+            (left & 0x0F) << 4 | right >> 8,
+            right & 0xFF,
+            upper >> 4,
+            (upper & 0x0F) << 4 | lower >> 8,
+            lower & 0xFF,
+        ]
+    )
+    first_control = 4 + len(top) + len(bottom)
+    commands = (
+        b'\x01'
+        + b'\x03'
+        + _pack_nibbles(picture.colors)
+        + b'\x04'
+        + _pack_nibbles(picture.alphas)
+        + b'\x05'
+        + area
+        + b'\x06'
+        + (4).to_bytes(2, 'big')
+        + (4 + len(top)).to_bytes(2, 'big')
+        + picture.extra_commands
+        + b'\xff'
+    )
+    second_control = first_control + 4 + len(commands)
+    stop = (
+        b''
+        if picture.stop_delay is None
+        else picture.stop_delay.to_bytes(2, 'big') + second_control.to_bytes(2, 'big') + b'\x02\xff'
+    )
+    next_control = second_control if stop else first_control
+    body = top + bottom + picture.start_delay.to_bytes(2, 'big') + next_control.to_bytes(2, 'big') + commands + stop
+    return (4 + len(body)).to_bytes(2, 'big') + first_control.to_bytes(2, 'big') + body
+
+
+def _pes_packets(spu: bytes, substream_id: int, pts: int, max_payload: int) -> bytes:
+    """The SPU in PES packets of private stream 1, each one after a MPEG-2 pack header."""
+    data = b''
+    for offset in range(0, len(spu), max_payload):
+        chunk = spu[offset : offset + max_payload]
+        pts_bytes = bytes(
+            [
+                0x21 | (pts >> 29 & 0x0E),
+                pts >> 22 & 0xFF,
+                0x01 | (pts >> 14 & 0xFE),
+                pts >> 7 & 0xFF,
+                0x01 | (pts << 1 & 0xFE),
+            ]
+        )
+        header = b'\x81\x80\x05' + pts_bytes if offset == 0 else b'\x81\x00\x00'
+        pes = header + bytes([substream_id]) + chunk
+        data += b'\x00\x00\x01\xba' + bytes.fromhex('44000400040101 89c3f8') + b'\x00\x00\x01\xbd'
+        data += len(pes).to_bytes(2, 'big') + pes
+
+    return data
+
+
+#: 16 colors: black, white, gray, dark gray, then black
+VOBSUB_PALETTE = ('000000', 'ffffff', '808080', '202020') + ('000000',) * 12
+
+
+def vobsub_pair(
+    tracks: list[VobSubTrack], palette: tuple[str, ...] | None = VOBSUB_PALETTE, max_payload: int = 2000
+) -> tuple[bytes, bytes]:
+    """The `.idx` and the `.sub` bytes of the tracks. Each SPU starts in its own 2048-byte sector, as on a DVD."""
+    sub = b''
+    lines = ['# VobSub index file, v7 (do not modify this line!)', 'size: 720x480']
+    if palette is not None:
+        lines.append(f'palette: {", ".join(palette)}')
+    for track in tracks:
+        lines += ['', f'id: {track.language or "--"}, index: {track.index}']
+        for position, picture in enumerate(track.pictures):
+            if position in track.delays:
+                lines.append(f'delay: {track.delays[position]}')
+            ms = picture.start
+            timestamp = f'{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d}:{ms % 1000:03d}'
+            lines.append(f'timestamp: {timestamp}, filepos: {len(sub):09x}')
+            sub += _pes_packets(vobsub_spu(picture), 0x20 + track.index, picture.start * 90, max_payload)
+            sub += b'\x00' * (-len(sub) % 2048)
+
+    return '\r\n'.join(lines).encode('ascii') + b'\r\n', sub
+
+
+VOBSUB_CODEC = 'VobSub'
+#: 180 units of 1024/90000 s: exactly 2048 ms
+VOBSUB_STOP_DELAY = 180
+
+
+def vobsub_payload(cues: int = 3) -> tuple[bytes, bytes]:
+    """The `.idx` and the `.sub` bytes of an English VobSub track with `cues` subtitles.
+
+    The subtitles start at 1 s, 4 s, 7 s, ..., like `payload`. Each one shows for 2048 ms.
+    """
+    rows = ((0, 1, 1, 1, 0), (0, 1, 0, 1, 0), (0, 1, 1, 1, 0))
+    pictures = tuple(VobSubPicture(rows, 1000 + 3000 * i, VOBSUB_STOP_DELAY) for i in range(cues))
+    return vobsub_pair([VobSubTrack('en', 0, pictures)])
