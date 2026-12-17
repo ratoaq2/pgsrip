@@ -9,10 +9,10 @@ subtitles that it collected. Before it starts to rip, it downloads the files tha
 
 ```text
 $ pgsrip mymedia.mks
-1 PGS subtitle collected from 1 file
+1 subtitle collected from 1 file
 Downloading tesseract data for por...
 Ripping subtitles  [####################################]  100%  mymedia.mks [3:pt-BR]
-1 PGS subtitle ripped from 1 file
+1 subtitle ripped from 1 file
 ```
 
 pgsrip downloads each file one time only. Every later rip uses it again.
@@ -72,12 +72,18 @@ A subtitle track can have flags. pgsrip knows these flags, in this order: `force
 - `--without FLAG` does not rip a track that has one of the given flags.
 - When a track matches both options, `--without` has priority.
 - You can use each option more than one time.
-- For a `.sup` file, the flags come from the file name, for example `mymedia.en.forced.sup`.
+- For a `.sup` or `.idx` file, the flags come from the file name, for example `mymedia.en.forced.sup`.
 
 ```bash
 pgsrip --with forced --with full mymedia.mkv
 pgsrip --without commentary mymedia.mkv
 ```
+
+### VobSub files
+
+A `.idx` file can contain more than one track. pgsrip rips each track to its own file, for example
+`mymedia.en.srt` and `mymedia.es.srt`. The language of a track comes from its `id:` line in the `.idx` file. When
+the `.idx` file has no language for a track, the language comes from the file name.
 
 ### One track or more for each language
 

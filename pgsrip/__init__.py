@@ -1,4 +1,4 @@
-"""Rip your PGS subtitles."""
+"""Rip your PGS and VobSub subtitles."""
 
 from importlib import metadata
 

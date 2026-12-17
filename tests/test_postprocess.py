@@ -27,7 +27,7 @@ if typing.TYPE_CHECKING:
     from babelfish import Language
 
     from pgsrip.cue import Cue
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
     from pgsrip.sources.base import Track
 
 __all__ = ['fake_tesseract']

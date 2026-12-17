@@ -4,10 +4,11 @@
     <img alt="pgsrip" src="https://raw.githubusercontent.com/ratoaq2/pgsrip/main/docs/images/logo-light.png" width="420">
   </picture>
   <br>
-  Rip your PGS subtitles
+  Rip your PGS and VobSub subtitles
 </h2>
 
-Convert image-based Blu-ray subtitles (PGS) in `.mkv`, `.mks`, and `.sup` files to text `.srt` files, with OCR.
+Convert image-based Blu-ray subtitles (PGS) and DVD subtitles (VobSub) in `.mkv`, `.mks`, `.sup`, and `.idx` files to
+text `.srt` files, with OCR.
 
 [![PyPI version](https://img.shields.io/pypi/v/pgsrip.svg)](https://pypi.org/project/pgsrip/)
 [![Python versions](https://img.shields.io/pypi/pyversions/pgsrip.svg)](https://pypi.org/project/pgsrip/)
@@ -19,8 +20,8 @@ Convert image-based Blu-ray subtitles (PGS) in `.mkv`, `.mks`, and `.sup` files 
 
 ## Why pgsrip
 
-Blu-ray subtitles use the PGS format. A PGS subtitle is an image, not text. Many players, TVs, and subtitle
-editors cannot show or edit these images.
+Blu-ray subtitles use the PGS format, and DVD subtitles use the VobSub format. These subtitles are images, not
+text. Many players, TVs, and subtitle editors cannot show or edit these images.
 
 ![A PGS subtitle image and the SRT text that pgsrip makes from it](https://raw.githubusercontent.com/ratoaq2/pgsrip/main/docs/images/before-after.png)
 
@@ -41,9 +42,9 @@ video. It downloads the language data that it needs automatically.
 
    ```text
    $ pgsrip mymedia.mkv
-   3 PGS subtitles collected from 1 file
+   3 subtitles collected from 1 file
    Ripping subtitles  [####################################]  100%  mymedia.mkv [5:de]
-   3 PGS subtitles ripped from 1 file
+   3 subtitles ripped from 1 file
    ```
 
 To try pgsrip without installing it, use `uvx --from "pgsrip[rapidocr]" pgsrip mymedia.mkv`.
@@ -126,21 +127,22 @@ docker build . -t pgsrip
 
 ## Usage
 
-Rip a `.mkv`, `.mks`, or `.sup` file:
+Rip a `.mkv`, `.mks`, `.sup`, or `.idx` file:
 
 ```bash
 pgsrip mymedia.mkv
 pgsrip mymedia.mks
 pgsrip mymedia.en.sup
+pgsrip mymedia.idx
 ```
 
 Rip all the files in a directory, only in English and Brazilian Portuguese:
 
 ```text
 $ pgsrip -l en -l pt-BR ~/medias/
-11 PGS subtitles collected from 9 files / 2 files filtered out
+11 subtitles collected from 9 files / 2 files filtered out
 Ripping subtitles  [####################################]  100%  ~/medias/mymedia.mkv [4:en]
-11 PGS subtitles ripped from 9 files
+11 subtitles ripped from 9 files
 ```
 
 Rip only the forced subtitles:
@@ -154,7 +156,7 @@ When pgsrip does not rip a file, it tells you why:
 ```text
 $ pgsrip -l fr ~/medias/
 ~/medias/mymedia.mkv ignored: mkvmerge not found. Install MKVToolNix: https://mkvtoolnix.download/downloads.html
-0 PGS subtitle collected from 0 file / 1 path ignored
+0 subtitle collected from 0 file / 1 path ignored
 ```
 
 pgsrip does not rip a subtitle again when its subtitle files exist. Use `-f` to rip it again. When a
@@ -273,13 +275,20 @@ options = Options(engines=[TesseractEngine(workers=2, threshold=90)])
 PGS (Presentation Graphic Stream) is the subtitle format of Blu-ray discs. Each subtitle is an image. A `.sup`
 file contains only a PGS subtitle. A `.mkv` or `.mks` file can contain PGS subtitle tracks.
 
+**What is VobSub?**
+VobSub is the subtitle format of DVDs. Each subtitle is an image. A VobSub subtitle has 2 files with the same
+name: a `.idx` file and a `.sub` file. Give the `.idx` file to pgsrip. One `.idx` file can contain more than one
+language. A `.mkv` or `.mks` file can contain VobSub subtitle tracks.
+
 **The text in the `.srt` file has errors. What can I do?**
 Make sure that the language of the track is correct. The default language data
 ([tessdata_best](https://github.com/tesseract-ocr/tessdata_best)) gives the best quality. If the errors
 continue, [report a bug](#report-a-bug) with a scrubbed sample.
 
 **Does pgsrip support DVD subtitles (VobSub, `.sub`/`.idx`)?**
-No. pgsrip supports only PGS subtitles.
+Yes. pgsrip rips the VobSub tracks of `.mkv` and `.mks` files, and `.idx` files. The `.sub` file must be next to
+the `.idx` file. pgsrip does not read a `.sub` file alone, because text subtitles also use the `.sub` extension.
+`pgsrip scrub` supports only PGS subtitles.
 
 **Where does pgsrip store the language data?**
 In a user cache directory. See [Where pgsrip stores the data](docs/usage.md#where-pgsrip-stores-the-data).

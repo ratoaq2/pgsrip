@@ -125,7 +125,7 @@
     name: movie.mkv
     tracks:
       - {language: en, enabled: false, cues: 1, texts: ['Disabled']}
-  output: ['0 PGS subtitle collected']
+  output: ['0 subtitle collected']
   expected: {}
 
 - name: --with includes only the flagged tracks
@@ -305,3 +305,18 @@
   encoding: cp1252
   expected:
     movie.en.srt: [['00:00:01,000', '00:00:03,000', 'Café']]
+
+- name: a vobsub track and a pgs track of one mkv are both ripped
+  media:
+    name: movie.mkv
+    tracks:
+      - {language: en, texts: ['Hello', 'Bye']}
+      - {language: fr, codec: VobSub, texts: ['Bonjour', 'Au revoir', 'Salut']}
+  expected:
+    movie.en.srt:
+      - ['00:00:01,000', '00:00:03,000', 'Hello']
+      - ['00:00:04,000', '00:00:06,000', 'Bye']
+    movie.fr.srt:
+      - ['00:00:01,000', '00:00:03,048', 'Bonjour']
+      - ['00:00:04,000', '00:00:06,048', 'Au revoir']
+      - ['00:00:07,000', '00:00:09,048', 'Salut']

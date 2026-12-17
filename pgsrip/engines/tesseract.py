@@ -28,14 +28,14 @@ from pgsrip.engines.tessdata import (
     tesseract_env,
 )
 from pgsrip.engines.tsv import TsvResult, TsvWord
-from pgsrip.formats.pgs import Box
+from pgsrip.formats.item import Box
 from pgsrip.plugin import PluginOption
 from pgsrip.utils import default_workers
 
 if typing.TYPE_CHECKING:
     from babelfish import Language
 
-    from pgsrip.formats.pgs import Item
+    from pgsrip.formats.item import Item
 
 logger = logging.getLogger(__name__)
 

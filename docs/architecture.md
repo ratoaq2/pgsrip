@@ -1,7 +1,7 @@
 # Project map
 
 - `cli/__init__.py` — Click entry point. Args, configuration files (`--config`), progress bars, reporting. The
-  path of each scrubbed file (`output_path`).
+  path of each scrubbed file (`output_path`). `scrub` skips the VobSub tracks.
 - `cli/plugins.py` — builds the OCR engine chain and the post-processor chain, with the plug-ins of the
   `pgsrip.engines` and `pgsrip.postprocessors` entry points. `PluginKind` holds what differs between the two
   kinds. `PluginCommand` adds the `--<plugin>-*` options that each plug-in declares.
@@ -10,7 +10,8 @@
   and returns a `ScanResult` (media, filtered out, ignored, each skipped path with its reason). `pending` keeps
   the subtitles with a file to write: the selection of `Media` does not look at the files. `prepare` gets the
   OCR engines ready for the languages of the subtitles, before the first `rip`. `rip` rips one
-  subtitle: decoding, OCR chain, post-processor chain, writers. It raises the error that stops it.
+  subtitle: decoding, OCR chain, post-processor chain, writers. It raises the error that stops it. `decode` picks
+  the decoder from the format of the track (`Track.format`): `formats/pgs.py` or `formats/vobsub.py`.
   `pending_writers`: the writers whose file is missing, or must be written again with `--force`. The default
   engines, post-processors, and writers. With `--keep-temp-files`, writes the display sets and the cues. No OCR
   logic.
@@ -25,29 +26,43 @@
 - `postprocessors/cleanit.py` — `CleanitPostProcessor`, the default post-processor: the cleanit rules of the track language.
 - `media.py` — `Media`, `Subtitle`, `Extraction`, and `Workspace`. `Media` is one media file: it picks the source
   and has the track selection (languages, flags, one per language, `.track<n>`) for all sources. `Subtitle` is one
-  selected track to rip: its track, its source path, the base of its output paths, its extraction (`read`), and its
-  temporary directory. `Extraction`: on the first read of a track, one call of the source extracts all the
-  pending tracks of the file, each one into the temporary directory of its `Subtitle`. A subtitle that `pending`
+  selected track to rip: its track, its source path, the base of its output paths, its extraction (`read`: the
+  data of each file of the track, so a decoder does not know the paths), and its temporary directory. `Extraction`: on the first read of a track, one call of the source extracts all the
+  pending tracks of the file, each one into the temporary directory of its `Subtitle`: a `.sup` file for PGS,
+  a `.idx` file (and its `.sub` file) for VobSub. A subtitle that `pending`
   drops, or whose `with` block ends, is released: the next call does not extract it. When the call fails, each
   track raises the same error. `Workspace` is the temporary
   directory of a run. Its `with` block removes the directory at the end, except with `keep` (`--keep-temp-files`).
-- `sources/base.py` — `Track`, the `Source` protocol, and `SourceError`. A source is a tool that reads the PGS
-  tracks of some file extensions. `Media` raises `SourceError` when no source can read the file. `Track.create`
+- `sources/base.py` — `Track` (with its `Format`), the `Source` protocol, and `SourceError`. A source is a tool that reads the PGS and VobSub tracks of some file extensions. `Media` raises `SourceError` when no source can read the file. `Track.create`
   merges the container facts with the guess from the track name.
 - `sources/__init__.py` — `SOURCES`: the built-in sources, in order of preference. `Media` uses the first one that
   reads the file. `source_checks` gives the lines of `pgsrip doctor`.
-- `sources/mkvtoolnix.py` — `MkvToolNixSource` for `.mkv`/`.mks`: `mkvmerge` finds the tracks, `mkvextract` writes
-  them.
+- `sources/mkvtoolnix.py` — `MkvToolNixSource` for `.mkv`/`.mks`: `mkvmerge` finds the tracks (`CODECS`: PGS and
+  VobSub), `mkvextract` writes them. For a VobSub track, mkvextract writes a `.idx` and a `.sub` file.
 - `sources/raw.py` — `RawSource` for `.sup`: the file is the data of its only track. The file name gives the
   language and the flags.
+- `sources/vobsub.py` — `VobSubSource` for `.idx`: each track of the idx is a track, with the idx `index` as its
+  id. The language comes from the idx, else from the file name. The file name gives the flags. The `.sub` file
+  must be next to the `.idx` file (`Format.paths`). Not `.sub`: text subtitle formats use that extension too.
 - `media_path.py` — `MediaPath`: reads and writes the file name parts (language, flags, track number,
   extension). `replace` gives a copy with other parts.
 - `formats/pgs.py` — binary PGS segment format: PDS/ODS/PCS/WDS/END parsing (`read_segments`,
   `read_display_sets`), RLE image decoding (`PgsImage`, `decode_rle_image`), the binary helpers (`to_int`,
-  `safe_get`, `to_time`). `Item`: one subtitle image with its times, cropped to its ink (`Item.box` is where the
-  ink is on the screen). `read_items` groups the display sets. A group starts at an epoch start, at an
+  `safe_get`, `to_time`). `read_items` groups the display sets. A group starts at an epoch start, at an
   acquisition point, or at a normal display set with a new image. `make_item` fixes or drops a corrupted
-  group. An `Item` has plain values: its times, its image, and its window position are never None. Malformed input is frequent: see `docs/corrupted_data.md`.
+  group. Malformed input is frequent: see `docs/corrupted_data.md`.
+- `formats/__init__.py` — `Format`: PGS or VobSub, the format of the data of a track. Its value is the extension
+  of each file of a track (`.sup`, or `.idx` and `.sub`). `paths` gives the path of each file from the main file.
+- `formats/vobsub.py` — VobSub (DVD subtitles): `read_idx` parses the `.idx` (palette, tracks, `delay:`,
+  `timestamp:`/`filepos:`). `read_items` reads the SPU of each timestamp from the PES packets of the substream
+  `0x20 + index` of the `.sub`, parses its control sequences (`read_control`), and makes the items.
+  `VobSubImage` decodes the 2-bit interlaced RLE. An idx with one track (from mkvextract) gives that track for
+  any index. Malformed input: see `docs/corrupted_data.md`.
+- `formats/item.py` — `Item`: one subtitle image with its times, cropped to its ink (`Item.box` is where the
+  ink is on the screen). The input of the OCR engines, for all formats. Its `Image` decodes on first use
+  (`Image.decode`), and `Item` keeps only the cropped bitmap. An `Item` has plain values: its times, its
+  image, and its window position are never None. `Box`. The rules of all formats: `MIN_INK_LUMINANCE` (the ink) and
+  `MAX_END_FIX_GAP_MS` (the fix of a missing end time).
 - `plugin.py` — `PluginOption`: the options that an engine or a post-processor declares for the CLI.
 - `cue.py` — `Cue`: the text result of one item. The post-processors and the writers get the cues.
 - `engines/chain.py` — `read_cues`: asks a chain of OCR engines for the text of each item, and returns the
@@ -83,6 +98,7 @@
 - `diagnostics.py` — environment checks (package versions) for bug reports. Each source, OCR engine, and
   post-processor adds its own checks with a `check` classmethod, e.g. `TesseractEngine.check`.
 - `errors.py` — `PgsripError`: the base of the errors of pgsrip: `SourceError`, `CorruptDataError`, `OcrError`
-  (and `TessdataError`), `ScrubError`.
+  (and `TessdataError`), `ScrubError`. `CorruptDataError` (a track with no subtitle image, for all formats) is in
+  this module. `formats/pgs.py` exports it too, for the old imports.
 - `utils.py` — `format_time`, `default_workers`, `cache_dir` (with appdirs), `is_writable`, `split_lines` (the text
   lines of a subtitle bitmap, for the RapidOCR and openai engines).

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+  - New: pgsrip rips DVD subtitles (VobSub): the VobSub tracks of `.mkv`
+    and `.mks` files, and `.idx` files with their `.sub` file. Each track of
+    a `.idx` file gets its own file. `scrub` skips the VobSub tracks
+  - Changed: the messages of `rip` say "subtitles", not "PGS subtitles"
+  - Breaking: library: `Subtitle.read()` returns a tuple with the data of
+    each file of the track, in the order of `Track.format.extensions`: one
+    `.sup` file for PGS, a `.idx` and a `.sub` file for VobSub
+  - Changed: library: `CorruptDataError` is in `pgsrip.errors`. The import
+    from `pgsrip.formats.pgs` still works
+
 ## 0.3.1
 
 **release date:** 2026-11-29

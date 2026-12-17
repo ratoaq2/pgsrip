@@ -341,3 +341,20 @@
     id: 15
     language: en
     disabled: true
+
+- track:
+    codec: VobSub
+    id: 3
+    properties:
+      codec_id: S_VOBSUB
+      default_track: false
+      enabled_track: true
+      forced_track: false
+      language: fre
+      language_ietf: fr
+      number: 4
+    type: subtitles
+  expected:
+    id: 3
+    language: fr
+    format: vobsub

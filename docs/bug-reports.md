@@ -13,10 +13,10 @@ bug report:
 
 ```text
 $ pgsrip mymedia.mkv
-1 PGS subtitle collected from 1 file
-0 PGS subtitle ripped from 1 file
+1 subtitle collected from 1 file
+0 subtitle ripped from 1 file
 
-1 PGS subtitle could not be ripped:
+1 subtitle could not be ripped:
   mymedia.en.mkv: <ValueError> [max() iterable argument is empty]
 To report this, run:
   pgsrip scrub mymedia.mkv
@@ -56,7 +56,7 @@ A PGS subtitle contains 2 types of data:
 
 Only the images contain the content of your media. Most bugs are in the segments.
 
-`pgsrip scrub` writes a copy of your PGS subtitles without the images:
+`pgsrip scrub` writes a copy of your PGS subtitles without the images. It does not copy VobSub subtitles:
 
 ```text
 $ pgsrip scrub mymedia.mkv
@@ -95,9 +95,9 @@ file to the bug report:
 
 ```text
 $ pgsrip --log-file pgsrip.log mymedia.mkv
-1 PGS subtitle collected from 1 file
+1 subtitle collected from 1 file
 Ripping subtitles  [####################################]  100%  mymedia.mkv [4:en]
-1 PGS subtitle ripped from 1 file
+1 subtitle ripped from 1 file
 Debug log written to pgsrip.log
 ```
 
