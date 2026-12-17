@@ -4,7 +4,9 @@
 
   - New: pgsrip rips DVD subtitles (VobSub): the VobSub tracks of `.mkv`
     and `.mks` files, and `.idx` files with their `.sub` file. Each track of
-    a `.idx` file gets its own file. `scrub` skips the VobSub tracks
+    a `.idx` file gets its own file
+  - New: `scrub` copies VobSub tracks without their images: a `.idx` and a
+    `.sub` file with only the track
   - Changed: the messages of `rip` say "subtitles", not "PGS subtitles"
   - Breaking: library: `Subtitle.read()` returns a tuple with the data of
     each file of the track, in the order of `Track.format.extensions`: one

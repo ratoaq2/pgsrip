@@ -56,7 +56,7 @@ A PGS subtitle contains 2 types of data:
 
 Only the images contain the content of your media. Most bugs are in the segments.
 
-`pgsrip scrub` writes a copy of your PGS subtitles without the images. It does not copy VobSub subtitles:
+`pgsrip scrub` writes a copy of your subtitles without the images:
 
 ```text
 $ pgsrip scrub mymedia.mkv
@@ -67,6 +67,17 @@ Attach them to a new issue: https://github.com/ratoaq2/pgsrip/issues
 
 The result is a real `.sup` file. pgsrip reads it with the same code as the original, so the bug occurs again. But
 the file contains no text, and it is much smaller than the original.
+
+A DVD subtitle (VobSub) gives a `.idx` and a `.sub` file:
+
+```text
+$ pgsrip scrub mymedia.idx
+pgsrip-b47da897.en.idx and pgsrip-b47da897.en.sub written: 685/685 subtitles, 685/685 images redacted, 1767571 bytes
+```
+
+The `.sub` file keeps the size of each subtitle, so it is not small. But each image byte is 0. Put the
+2 files in a `.zip` file: the `.zip` file is small, for example 40 KB for 685 subtitles. The `.sub` file has only
+the subtitles of the track. It does not have the other tracks of the original `.sub` file.
 
 The file name is a hash of the name of your media file. Use `--keep-name` to keep the original name. The name
 follows the same [rules](usage.md#file-names) as a ripped `.srt`. For example, a hearing-impaired track gives
@@ -84,9 +95,11 @@ pgsrip scrub --keep-images 412 mymedia.mkv
 - `--redact synthetic` draws placeholder text in each subtitle image. The text has the same size and the same
   colors as the original.
 - `--keep-images` keeps the original image of the given display sets only, for example `412` or `400-420`.
+  For VobSub, the number is the number of the subtitle in the track, from 0.
   Usually, a small number of subtitle lines is sufficient, and the file stays small.
 
-To make a long subtitle shorter, use `--only 0-99`. It writes only the given display sets.
+To make a long subtitle shorter, use `--only 0-99`. It writes only the given display sets (PGS) or subtitles
+(VobSub).
 
 ## Debug log
 

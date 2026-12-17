@@ -35,6 +35,7 @@ from pgsrip.engines.auto import AUTO, AUTO_ENGINES, AutoEngine
 from pgsrip.engines.base import OcrError
 from pgsrip.formats import Format
 from pgsrip.formats.scrub import Redaction, scrub_data
+from pgsrip.formats.scrub_vobsub import scrub_vobsub
 from pgsrip.media import Media, Subtitle, Workspace
 from pgsrip.media_path import MediaPath
 from pgsrip.options import Options
@@ -51,7 +52,8 @@ GROUP_ARGUMENTS = frozenset({'--help', '-h', '--version'})
 #: how many paths a report lists before it cuts the list
 MAX_REPORTED_PATHS = 10
 CONFIG_EXTENSIONS = ('.json', '.yml', '.yaml')
-SUP_EXTENSION = '.sup'
+#: the extension of the scrubbed file of each format
+SCRUB_EXTENSIONS = tuple(f.extensions[0] for f in Format)
 WRITERS_BY_NAME = {w.name: w for w in WRITERS}
 
 
@@ -570,7 +572,8 @@ def doctor(ctx: click.Context, /, **plugin_params: typing.Any) -> None:
     '-o',
     '--output',
     type=click.Path(),
-    help='Path or directory to write the scrubbed .sup files to. Defaults to the current directory.',
+    help='Path or directory to write the scrubbed files to: .sup for PGS, .idx and .sub for VobSub. '
+    'Defaults to the current directory.',
 )
 @click.option(
     '--redact',
@@ -585,13 +588,14 @@ def doctor(ctx: click.Context, /, **plugin_params: typing.Any) -> None:
     '--keep-images',
     type=RANGE,
     multiple=True,
-    help='Display sets that keep their original images, e.g. 412 or 400-420 (can be used multiple times).',
+    help='Display sets (PGS) or subtitles (VobSub) that keep their original images, e.g. 412 or 400-420 '
+    '(can be used multiple times).',
 )
 @click.option(
     '--only',
     type=RANGE,
     multiple=True,
-    help='Write only these display sets, e.g. 0-99 (can be used multiple times).',
+    help='Write only these display sets (PGS) or subtitles (VobSub), e.g. 0-99 (can be used multiple times).',
 )
 @language_option
 @all_option(help='Scrub all the selected tracks. Do not remove duplicates.')
@@ -619,11 +623,11 @@ def scrub(
     log_file: str | None,
     path: tuple[str, ...],
 ) -> None:
-    """Copy the PGS subtitles of each media PATH without the subtitle images. VobSub subtitles are skipped.
+    """Copy the subtitles of each media PATH without the subtitle images.
 
-    The result is a .sup file that pgsrip reads like any other one. It keeps the timing, the
-    layout and the palettes, which is what almost every bug is about, and it is small enough to
-    attach to a bug report.
+    The result is a .sup file for PGS, or a .idx and a .sub file for VobSub. pgsrip reads it like any
+    other one. It keeps the timing, the layout and the palettes, which is what almost every bug is
+    about. It is small enough to attach to a bug report. Zip the .idx and the .sub file of VobSub.
     """
     try:
         configure_logging(ctx, debug, log_file)
@@ -667,40 +671,42 @@ def scrub_media_files(
     output: str | None,
     keep_name: bool,
 ) -> tuple[list[str], int]:
-    """Write a scrubbed .sup file for every PGS subtitle of every media. Return their paths, and the number of
-    subtitles that could not be scrubbed."""
+    """Write the scrubbed files of every subtitle of every media: a .sup file for PGS, a .idx and a .sub file for
+    VobSub. Return their paths, and the number of subtitles that could not be scrubbed."""
     kept = merge_ranges(keep_images)
     selected = merge_ranges(only) or None
     used: set[str] = set()
     written: list[str] = []
     failed = 0
     for media in medias:
-        subtitles = media.subtitles(options, workspace)
-        # release the other formats first: the extraction of a PGS track does not extract them
-        for subtitle in subtitles:
-            if subtitle.track.format is not Format.PGS:
-                click.echo(click.style(f'Skipping {subtitle}: scrub supports only PGS subtitles', fg='yellow'))
-                subtitle.extraction.release(subtitle)
-
-        for subtitle in subtitles:
-            if subtitle.track.format is not Format.PGS:
-                continue
-
+        for subtitle in media.subtitles(options, workspace):
             with subtitle:
+                format = subtitle.track.format
                 try:
-                    data, stats = scrub_data(subtitle.read()[0], str(subtitle), redaction, kept, selected)
+                    data = subtitle.read()
+                    files: tuple[bytes, ...]
+                    if format is Format.VOBSUB:
+                        idx_data, sub_data = data
+                        idx_data, sub_data, stats = scrub_vobsub(
+                            idx_data, sub_data, subtitle.track.id, str(subtitle), redaction, kept, selected
+                        )
+                        files = (idx_data, sub_data)
+                    else:
+                        sup_data, stats = scrub_data(data[0], str(subtitle), redaction, kept, selected)
+                        files = (sup_data,)
                 except Exception as e:
                     logger.debug('Cannot scrub %s', subtitle, exc_info=True)
                     click.echo(click.style(f'Cannot scrub {subtitle}: <{type(e).__name__}> {e}', fg='red'))
                     failed += 1
                     continue
 
-                target = output_path(subtitle.output_base, output, keep_name, used)
-                with open(target, 'wb') as f:
-                    f.write(data)
+                paths = format.paths(output_path(subtitle.output_base, output, keep_name, used, format))
+                for path, content in zip(paths, files, strict=True):
+                    with open(path, 'wb') as f:
+                        f.write(content)
 
-                written.append(target)
-                click.echo(f'{click.style(target, bold=True, fg="green")} written: {stats}')
+                written.extend(paths)
+                click.echo(f'{click.style(" and ".join(paths), bold=True, fg="green")} written: {stats}')
 
     return written, failed
 
@@ -714,15 +720,19 @@ def default_name(media_path: MediaPath, keep_name: bool) -> str:
     return f'pgsrip-{hashlib.sha256(name.encode("utf8")).hexdigest()[:8]}'
 
 
-def output_path(media_path: MediaPath, output: str | None, keep_name: bool, used: set[str]) -> str:
-    """Build the path of the scrubbed file, without ever reusing one or writing over the source .sup.
+def output_path(
+    media_path: MediaPath, output: str | None, keep_name: bool, used: set[str], format: Format = Format.PGS
+) -> str:
+    """Build the path of the scrubbed file, without ever reusing one or writing over the source file.
 
     `media_path` has the language, the flags and the track number of the subtitle, e.g. `Subtitle.output_base`.
-    The scrubbed file has the same name format as a ripped .srt: <base>.<language>[.<flag>]*[.track<n>].sup.
+    The scrubbed file has the same name format as a ripped .srt: <base>.<language>[.<flag>]*[.track<n>].sup, or
+    .idx for VobSub. The other files of the format (the .sub of VobSub) have the same name.
     """
     source = os.path.normcase(os.path.abspath(str(media_path)))
-    if output and output.lower().endswith(SUP_EXTENSION):
-        base = output[: -len(SUP_EXTENSION)]
+    extension = next((e for e in SCRUB_EXTENSIONS if output and output.lower().endswith(e)), None)
+    if output and extension:
+        base = output[: -len(extension)]
     elif output and (os.path.isdir(output) or output.endswith(('/', os.sep))):
         base = os.path.join(output, default_name(media_path, keep_name))
     elif output:
@@ -730,7 +740,7 @@ def output_path(media_path: MediaPath, output: str | None, keep_name: bool, used
     else:
         base = default_name(media_path, keep_name)
 
-    target = media_path.replace(base_path=base, extension=SUP_EXTENSION[1:])
+    target = media_path.replace(base_path=base, extension=format.extensions[0][1:])
     path = str(target)
     while path in used or os.path.normcase(os.path.abspath(path)) == source:
         # the first free name is .track2, like the second track of a group in `Media.subtitles`

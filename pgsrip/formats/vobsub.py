@@ -100,26 +100,41 @@ def read_idx(data: bytes, name: str) -> Idx:
     return Idx(palette, tracks)
 
 
-def read_spu(data: bytes, position: int, substream_id: int) -> bytes:
-    """The SPU that starts at the file position: the payloads of its PES packets, in the substream.
+class Packet(typing.NamedTuple):
+    """A packet of an SPU in the `.sub` data: its bytes, with the pack header before it, and its SPU bytes."""
 
-    The result is shorter than the SPU size when the data is corrupted or truncated.
+    start: int
+    end: int
+    #: the position of the first SPU byte, after the substream id
+    payload: int
+
+
+def spu_packets(data: bytes, position: int, substream_id: int) -> list[Packet]:
+    """The PES packets of the SPU that starts at the file position, in the substream.
+
+    The packets are shorter than the SPU size when the data is corrupted or truncated.
     """
-    spu = b''
+    packets: list[Packet] = []
+    spu_length = 0
     size: int | None = None
+    pack: int | None = None
     i = position
-    while i + 6 <= len(data) and (size is None or len(spu) < size):
+    while i + 6 <= len(data) and (size is None or spu_length < size):
         if data[i : i + 3] != b'\x00\x00\x01':
             break
 
         code = data[i + 3]
         if code == PACK_START_CODE:
+            pack = i
             # MPEG-2: 14 bytes and the stuffing bytes. MPEG-1: 12 bytes.
             i += 14 + (data[i + 13] & 0x07) if i + 13 < len(data) and data[i + 4] & 0xC0 == 0x40 else 12
             continue
 
+        start = i if pack is None else pack
+        pack = None
         length = int.from_bytes(data[i + 4 : i + 6], 'big')
         packet = data[i + 6 : i + 6 + length]
+        end = i + 6 + len(packet)
         i += 6 + length
         if code != PRIVATE_STREAM_1 or len(packet) < 3:
             continue
@@ -129,11 +144,25 @@ def read_spu(data: bytes, position: int, substream_id: int) -> bytes:
         if not payload or payload[0] != substream_id:
             continue
 
-        spu += payload[1:]
-        if size is None and len(spu) >= 2:
-            size = int.from_bytes(spu[:2], 'big')
+        packets.append(Packet(start, end, end - len(payload) + 1))
+        spu_length += len(payload) - 1
+        if size is None and spu_length >= 2:
+            size = int.from_bytes(join_packets(data, packets)[:2], 'big')
 
-    return spu[:size] if size is not None else spu
+    return packets
+
+
+def join_packets(data: bytes, packets: list[Packet]) -> bytes:
+    return b''.join(data[p.payload : p.end] for p in packets)
+
+
+def read_spu(data: bytes, position: int, substream_id: int) -> bytes:
+    """The SPU that starts at the file position: the payloads of its PES packets, in the substream.
+
+    The result is shorter than the SPU size when the data is corrupted or truncated.
+    """
+    spu = join_packets(data, spu_packets(data, position, substream_id))
+    return spu[: int.from_bytes(spu[:2], 'big')] if len(spu) >= 2 else spu
 
 
 class Area(typing.NamedTuple):
@@ -279,15 +308,19 @@ def make_lut(
     )
 
 
+def find_track(idx: Idx, index: int) -> IdxTrack | None:
+    """The idx track with this index. An idx with one track (from mkvextract) gives that track for any index."""
+    track = next((t for t in idx.tracks if t.index == index), None)
+    return idx.tracks[0] if track is None and len(idx.tracks) == 1 else track
+
+
 def read_items(idx_data: bytes, sub_data: bytes, index: int, name: str) -> list[Item]:
     """The items of the idx track with this index. An idx with one track (from mkvextract) gives that track.
 
     A corrupted item is fixed, or dropped.
     """
     idx = read_idx(idx_data, name)
-    track = next((t for t in idx.tracks if t.index == index), None)
-    if track is None and len(idx.tracks) == 1:
-        track = idx.tracks[0]
+    track = find_track(idx, index)
     if track is None:
         logger.warning('%s No track with index %d in the idx', name, index)
         return []

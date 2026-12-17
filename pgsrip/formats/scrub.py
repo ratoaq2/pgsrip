@@ -60,10 +60,12 @@ class ScrubStats(typing.NamedTuple):
     objects: int
     redacted_objects: int
     size: int
+    #: what `display_sets` counts: the display sets of PGS, the subtitles (SPUs) of VobSub
+    unit: str = 'display sets'
 
     def __str__(self) -> str:
         return (
-            f'{self.written_display_sets}/{self.display_sets} display sets, '
+            f'{self.written_display_sets}/{self.display_sets} {self.unit}, '
             f'{self.redacted_objects}/{self.objects} images redacted, '
             f'{self.size} bytes'
         )
@@ -118,6 +120,11 @@ def blank_rows(width: int, height: int) -> list[list[tuple[int, int]]]:
 
 def synthetic_rows(width: int, height: int, color: int, index: int) -> list[list[tuple[int, int]]]:
     """Rows of an image of the given size holding placeholder text instead of the original one."""
+    return [to_runs(row) for row in synthetic_image(width, height, color, index)]
+
+
+def synthetic_image(width: int, height: int, color: int, index: int) -> npt.NDArray[np.uint8]:
+    """An image of the given size with placeholder text of the color on the value 0."""
     image = np.zeros((height, width), dtype=np.uint8)
     text = f'{PLACEHOLDER_TEXT} {index}'
     thickness = max(1, height // 40)
@@ -128,7 +135,7 @@ def synthetic_rows(width: int, height: int, color: int, index: int) -> list[list
         # LINE_8 keeps every pixel on an existing palette entry, anti aliasing would not
         cv2.putText(image, text, origin, TEXT_FONT, scale, color, thickness, cv2.LINE_8)
 
-    return [to_runs(row) for row in image]
+    return image
 
 
 def find_text_color(display_set: DisplaySet) -> int | None:
