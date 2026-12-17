@@ -1,6 +1,6 @@
 [project]
 name = "pgsrip"
-version = "0.4.0"
+version = "0.4.1-dev"
 description = "Rip your PGS and VobSub subtitles"
 authors = [
     { name = "Rato" },
