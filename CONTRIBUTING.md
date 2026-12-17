@@ -30,6 +30,9 @@ too.
 it writes. By default, the tests use a fake MKVToolNix. Tesseract is always fake. `--media-backend real` or
 `--media-backend both` runs the same scenarios with a real `mkvmerge`. See `docs/rip-e2e.md`.
 
+`tests/test_real_samples.py` decodes public PGS and VobSub samples. It downloads them, so it runs only with
+`--real-samples`. See `docs/real-samples.md`.
+
 ## Branches
 
 - `fix/<issue>-<slug>`, `feat/<issue>-<slug>`, `chore/<slug>`. Example: `fix/135-pts-zero`.

@@ -15,6 +15,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=os.environ.get('PGSRIP_MEDIA_BACKEND', 'fake'),
         help='Which MKV backend test_rip_e2e.py fabricates media with.',
     )
+    parser.addoption(
+        '--real-samples',
+        action='store_true',
+        default=bool(os.environ.get('PGSRIP_REAL_SAMPLES')),
+        help='Download the public samples of test_real_samples.py and decode them.',
+    )
 
 
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:

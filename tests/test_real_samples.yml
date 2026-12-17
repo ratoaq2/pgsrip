@@ -1,0 +1,265 @@
+# Public samples of the FFmpeg project. The MD5 is from the md5sum file of samples.ffmpeg.org when it has one.
+# The summary of each track comes from a decode that was compared with the ffmpeg decoder. See docs/real-samples.md.
+files:
+  vobsub.idx: {url: 'https://fate-suite.ffmpeg.org/sub/vobsub.idx', md5: 55c3f12574398bc6bc2d789b1fb888e8}
+  vobsub.sub: {url: 'https://fate-suite.ffmpeg.org/sub/vobsub.sub', md5: 50404d98b931273779a384bc6acb170d}
+  X.The.Movie.DVDivX-SChiZO.idx:
+    {url: 'https://samples.ffmpeg.org/sub/VOB/X.The.Movie.DVDivX-SChiZO.idx', md5: 75d31f05ba05b8fd3efca87d8109cde7}
+  X.The.Movie.DVDivX-SChiZO.sub:
+    {url: 'https://samples.ffmpeg.org/sub/VOB/X.The.Movie.DVDivX-SChiZO.sub', md5: 03b4ad4d5386aa2ec520e4dbc9c986be}
+  a_batrak_igazsaga_cd1.idx:
+    {url: 'https://samples.ffmpeg.org/sub/VOB/a_batrak_igazsaga_cd1.idx', md5: f1a9d8d0e079b7ad3b26172dc6ae1e11}
+  a_batrak_igazsaga_cd1.sub:
+    {url: 'https://samples.ffmpeg.org/sub/VOB/a_batrak_igazsaga_cd1.sub', md5: fb4c53b9e91a455a821fc55571088255}
+  Traffic1.idx: {url: 'https://samples.ffmpeg.org/sub/VOB/Traffic/Traffic1.idx', md5: 48e798f2a0c0de8e5b9c2e886fb1b57b}
+  Traffic2.idx: {url: 'https://samples.ffmpeg.org/sub/VOB/Traffic/Traffic2.idx', md5: 4d9af570042e7f9499c4ca54641e1201}
+  Traffic2.sub: {url: 'https://samples.ffmpeg.org/sub/VOB/Traffic/Traffic2.sub', md5: 0014e9386c6776a88a75062c18d91f13}
+  largeres_vobsub.mkv: {url: 'https://samples.ffmpeg.org/sub/largeres_vobsub.mkv', md5: 599bbae533574b76951a29f7f2d7b569}
+  pgs_sub.sup: {url: 'https://fate-suite.ffmpeg.org/sub/pgs_sub.sup', md5: 235438f2f0f64abde1fbbc2f45ca1eb6}
+  title03_track2.sup: {url: 'https://samples.ffmpeg.org/sub/BluRay/title03_track2.sup', md5: 21d44e7c3cab23b92a07fde24e685e7f}
+  supsample.mkv: {url: 'https://samples.ffmpeg.org/sub/PGS/supsample.mkv', md5: 54013ae731e875135c15127b94f69ad5}
+  dragon_tattoo.mkv:
+    {url: 'https://samples.ffmpeg.org/sub/PGS/Girl_With_The_Dragon_Tattoo_2%3A23%3A56.mkv', md5: 10f7a3b25fabe2f3860a25827f83aa44}
+scenarios:
+  - files:
+    - vobsub.idx
+    - vobsub.sub
+    tracks:
+    - id: 0
+      language: en
+      format: vobsub
+      items: 43
+      first: 00:02:12,499 --> 00:02:17,460 ink 198x22 at 260,380
+      last: 00:05:59,834 --> 00:06:01,097 ink 252x22 at 233,380
+      times: 8a4eb4b5fb39f7fc
+      images: b8c2308b3cb9cd4c
+  - files:
+    - X.The.Movie.DVDivX-SChiZO.idx
+    - X.The.Movie.DVDivX-SChiZO.sub
+    tracks:
+    - id: 0
+      language: en
+      format: vobsub
+      items: 685
+      first: 00:01:43,603 --> 00:01:44,502 ink 89x21 at 317,387
+      last: 01:34:07,441 --> 01:34:11,241 ink 66x20 at 328,388
+      times: e3a14bc72e8abd35
+      images: 442ece0ab7f17ddd
+  - files:
+    - a_batrak_igazsaga_cd1.idx
+    - a_batrak_igazsaga_cd1.sub
+    tracks:
+    - id: 4
+      language: hu
+      format: vobsub
+      items: 959
+      first: 00:00:37,120 --> 00:00:39,589 ink 344x25 at 186,462
+      last: 00:57:05,000 --> 00:57:07,276 ink 448x24 at 136,463
+      times: 1968687028d353e8
+      images: bab01257e1da2c5d
+  - files:
+    - Traffic2.idx
+    - Traffic2.sub
+    tracks:
+    - id: 1
+      language: es
+      format: vobsub
+      items: 89
+      first: 00:00:16,676 --> 00:00:19,304 ink 355x27 at 183,421
+      last: 00:50:59,418 --> 00:51:02,115 ink 237x52 at 241,390
+      times: 800ff9f3d975701c
+      images: 96fabfe842b3ca27
+    - id: 2
+      language: fr
+      format: vobsub
+      items: 89
+      first: 00:00:16,676 --> 00:00:19,304 ink 355x27 at 183,384
+      last: 00:50:59,418 --> 00:51:02,115 ink 237x52 at 241,353
+      times: 800ff9f3d975701c
+      images: 44e2c0400435ff12
+    - id: 3
+      language: en
+      format: vobsub
+      items: 581
+      first: 00:03:04,510 --> 00:03:07,411 ink 428x59 at 147,389
+      last: 01:08:02,140 --> 01:08:04,108 ink 345x27 at 187,421
+      times: a41a584b8e53770f
+      images: ecedae33cc805942
+  - files:
+    - Traffic1.idx
+    error: Traffic1.sub not found next to the .idx file
+  - files:
+    - largeres_vobsub.mkv
+    tracks:
+    - id: 2
+      language: bg
+      format: vobsub
+      items: 3
+      first: 00:00:39,831 --> 00:00:42,323 ink 709x129 at 607,826
+      last: 00:00:45,837 --> 00:00:48,420 ink 830x54 at 542,827
+      times: ca0d929ccbac4242
+      images: 1f221dab3c4ceb27
+    - id: 3
+      language: hr
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 1077x50 at 421,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 707x54 at 603,827
+      times: dfcd70e81a3a21fc
+      images: af8e0c61cffb750c
+    - id: 4
+      language: cs
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 1044x54 at 441,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 638x43 at 638,827
+      times: 9a87d18598c509e8
+      images: 15f95a6a36a527e8
+    - id: 5
+      language: da
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 736x56 at 595,825
+      last: 00:00:45,921 --> 00:00:48,413 ink 1046x54 at 434,827
+      times: c8f6ecac74745ec2
+      images: b9a12936598df8a1
+    - id: 6
+      language: nl
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 862x54 at 533,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 752x54 at 582,827
+      times: 54217074ac617ab4
+      images: 3f477659b35d236d
+    - id: 7
+      language: en
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 1052x54 at 434,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 979x54 at 468,827
+      times: 770d3a38b36a8249
+      images: 38a17e8f879637ef
+    - id: 8
+      language: fi
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 873x43 at 524,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 768x43 at 574,827
+      times: 950339bc81213491
+      images: 9eb0fea72793a9cc
+    - id: 9
+      language: fr
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,282 ink 923x55 at 497,826
+      last: 00:00:45,963 --> 00:00:48,455 ink 913x54 at 496,827
+      times: 80cfbb3670d35b81
+      images: 5d0f16746623190c
+    - id: 10
+      language: de
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 1071x54 at 420,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 900x54 at 508,827
+      times: c17234ccfff0ee20
+      images: d5648857618c6c05
+    - id: 11
+      language: hu
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 955x43 at 482,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 755x54 at 580,827
+      times: d1091fe62aab9a4e
+      images: 3f18cf0afc311ed9
+    - id: 12
+      language: el
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 1063x55 at 426,826
+      last: 00:00:45,921 --> 00:00:48,413 ink 841x54 at 537,827
+      times: 290af0336ef8263e
+      images: 7d4bd23f1782ebba
+    - id: 13
+      language: 'no'
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 863x56 at 531,825
+      last: 00:00:45,921 --> 00:00:48,413 ink 798x56 at 558,825
+      times: e27891e4cb1a85ac
+      images: c5a014e6bdecac75
+    - id: 14
+      language: pt
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 763x129 at 576,826
+      last: 00:00:45,921 --> 00:00:48,413 ink 979x54 at 468,827
+      times: 8f9d1fe10d860458
+      images: 0d6c3d73141a3024
+    - id: 15
+      language: sk
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 1053x54 at 437,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 806x54 at 554,827
+      times: 2efd7e23cd27c1af
+      images: edf58f7e36e6916e
+    - id: 16
+      language: sl
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 906x43 at 510,827
+      last: 00:00:45,921 --> 00:00:48,413 ink 681x54 at 617,827
+      times: 0fb006aa28edf70c
+      images: 985d5d243b2ac90b
+    - id: 17
+      language: sv
+      format: vobsub
+      items: 3
+      first: 00:00:39,790 --> 00:00:42,157 ink 872x56 at 526,825
+      last: 00:00:45,921 --> 00:00:48,413 ink 894x54 at 510,827
+      times: 25a19943b4f01af9
+      images: cd9ec9f3a4d4041f
+  - files:
+    - title03_track2.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 2059
+      first: 00:00:15,974 --> 00:00:18,893 ink 526x153 at 699,871
+      last: 01:57:47,935 --> 01:57:49,562 ink 1037x956 at 442,67
+      times: 711c2e4ef0fb4e9a
+      images: 3c230c4f8f5ffbd4
+  - files:
+    - pgs_sub.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 0
+      first: null
+      last: null
+      times: e3b0c44298fc1c14
+      images: e3b0c44298fc1c14
+  - files:
+    - supsample.mkv
+    tracks:
+    - id: 1
+      language: und
+      format: pgs
+      items: 1
+      first: 00:00:01,001 --> 00:00:09,009 ink 0x0 at 299,656
+      last: 00:00:01,001 --> 00:00:09,009 ink 0x0 at 299,656
+      times: d2e7be17971463f2
+      images: 6d210f3386e8ed8e
+  - files:
+    - dragon_tattoo.mkv
+    tracks:
+    - id: 1
+      language: en
+      format: pgs
+      items: 0
+      first: null
+      last: null
+      times: e3b0c44298fc1c14
+      images: e3b0c44298fc1c14

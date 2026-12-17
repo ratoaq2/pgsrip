@@ -12,3 +12,6 @@ To add a sample from a bug report, ask the reporter for a scrubbed subtitle:
 
 Add only scrubbed samples. A sample that holds the original images holds the
 content of a commercial media, and cannot be part of this repository.
+
+The tests of public real samples download them, and are not in this directory.
+See `docs/real-samples.md`.
