@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+**release date:** 2026-12-17
 
   - New: pgsrip rips DVD subtitles (VobSub): the VobSub tracks of `.mkv`
     and `.mks` files, and `.idx` files with their `.sub` file. Each track of
