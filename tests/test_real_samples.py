@@ -7,6 +7,7 @@ summary of each track. Run with `--real-samples`. See `docs/real-samples.md`.
 import hashlib
 import os
 import shutil
+import typing
 import urllib.request
 
 import pytest
@@ -14,6 +15,8 @@ import pytest
 from pgsrip import Media, Options, Workspace
 from pgsrip.api import decode
 from pgsrip.formats.item import Item
+from pgsrip.formats.scrub_vobsub import scrub_vobsub
+from pgsrip.formats.vobsub import read_items
 from pgsrip.sources.base import SourceError
 from pgsrip.utils import cache_dir, format_time
 
@@ -121,3 +124,23 @@ def test_red_text_is_ink(samples_dir: str):
             (item,) = decode(subtitle)
 
     assert item.bitmap.size > 0
+
+
+@pytest.mark.parametrize(
+    'scenario',
+    [s for s in DATA['scenarios'] if s['files'][0].endswith('.idx') and 'tracks' in s],
+    ids=lambda scenario: scenario['files'][0],
+)
+def test_scrubbed_real_vobsub_sample(samples_dir: str, scenario: dict[str, typing.Any]):
+    # given
+    idx_data, sub_data = (open(download(samples_dir, name), mode='rb').read() for name in scenario['files'])
+
+    for track in scenario['tracks']:
+        # when
+        new_idx, new_sub, _ = scrub_vobsub(idx_data, sub_data, track['id'], 'scrubbed')
+        items = read_items(new_idx, new_sub, track['id'], 'scrubbed')
+
+        # then: the same items in the same places, with no ink
+        summary = summarize(items)
+        assert (summary['items'], summary['times']) == (track['items'], track['times'])
+        assert all(item.bitmap.size == 0 for item in items)

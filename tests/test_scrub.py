@@ -5,6 +5,7 @@ import pytest
 from babelfish import Language
 
 from pgsrip.cli import output_path
+from pgsrip.formats import Format
 from pgsrip.formats.pgs import ObjectDefinitionSegment, PaletteEntry, SegmentType, decode_rle_image, read_display_sets
 from pgsrip.formats.scrub import Redaction, ScrubError, encode_runs, scrub_data, to_runs, verify
 from pgsrip.media_path import MediaPath
@@ -271,6 +272,15 @@ def test_output_path_uses_the_given_file_name():
     media_path = MediaPath('mymedia.mkv').replace(language=Language('eng'))
 
     assert output_path(media_path, 'report.sup', True, set()) == 'report.en.sup'
+
+
+@pytest.mark.parametrize('output', [None, 'report.sup', 'report.idx'])
+def test_output_path_of_a_vobsub_track_is_an_idx_file(output):
+    media_path = MediaPath('mymedia.mkv').replace(language=Language('eng'))
+
+    path = output_path(media_path, output, True, set(), Format.VOBSUB)
+
+    assert path == ('mymedia' if output is None else 'report') + '.en.idx'
 
 
 def test_output_path_uses_the_canonical_language_of_a_source_with_a_three_letter_language():

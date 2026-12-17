@@ -22,6 +22,9 @@ uv run pytest -q --tb=short tests/test_real_samples.py --real-samples
 The workflow `.github/workflows/real-samples.yml` runs the tests each week, on request, and on a pull request
 that changes the decoders or the sources. It keeps the samples in the GitHub Actions cache.
 
+`test_scrubbed_real_vobsub_sample` also scrubs each VobSub `.idx` sample. The scrubbed track must give the same
+items, with the same `times`, and no ink.
+
 ## The summary of a track
 
 For each track, the test compares:

@@ -288,7 +288,6 @@ continue, [report a bug](#report-a-bug) with a scrubbed sample.
 **Does pgsrip support DVD subtitles (VobSub, `.sub`/`.idx`)?**
 Yes. pgsrip rips the VobSub tracks of `.mkv` and `.mks` files, and `.idx` files. The `.sub` file must be next to
 the `.idx` file. pgsrip does not read a `.sub` file alone, because text subtitles also use the `.sub` extension.
-`pgsrip scrub` supports only PGS subtitles.
 
 **Where does pgsrip store the language data?**
 In a user cache directory. See [Where pgsrip stores the data](docs/usage.md#where-pgsrip-stores-the-data).

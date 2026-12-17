@@ -1,7 +1,8 @@
 # Project map
 
 - `cli/__init__.py` — Click entry point. Args, configuration files (`--config`), progress bars, reporting. The
-  path of each scrubbed file (`output_path`). `scrub` skips the VobSub tracks.
+  path of each scrubbed file (`output_path`). `scrub` uses `formats/scrub.py` for PGS and
+  `formats/scrub_vobsub.py` for VobSub.
 - `cli/plugins.py` — builds the OCR engine chain and the post-processor chain, with the plug-ins of the
   `pgsrip.engines` and `pgsrip.postprocessors` entry points. `PluginKind` holds what differs between the two
   kinds. `PluginCommand` adds the `--<plugin>-*` options that each plug-in declares.
@@ -56,8 +57,9 @@
 - `formats/vobsub.py` — VobSub (DVD subtitles): `read_idx` parses the `.idx` (palette, tracks, `delay:`,
   `timestamp:`/`filepos:`). `read_items` reads the SPU of each timestamp from the PES packets of the substream
   `0x20 + index` of the `.sub`, parses its control sequences (`read_control`), and makes the items.
-  `VobSubImage` decodes the 2-bit interlaced RLE. An idx with one track (from mkvextract) gives that track for
-  any index. Malformed input: see `docs/corrupted_data.md`.
+  `VobSubImage` decodes the 2-bit interlaced RLE. `find_track`: an idx with one track (from mkvextract) gives
+  that track for any index. `spu_packets` gives the packets of an SPU in the `.sub` data, with their positions.
+  Malformed input: see `docs/corrupted_data.md`.
 - `formats/item.py` — `Item`: one subtitle image with its times, cropped to its ink (`Item.box` is where the
   ink is on the screen). The input of the OCR engines, for all formats. Its `Image` decodes on first use
   (`Image.decode`), and `Item` keeps only the cropped bitmap. An `Item` has plain values: its times, its
@@ -94,6 +96,11 @@
 - `track_flags.py` — `TrackFlags`: track flags (forced, SDH, commentary, ...), their filename tokens and the
   `--with`/`--without` filter.
 - `formats/scrub.py` — makes a small, redacted copy of a PGS track so a reporter can share a bug sample.
+  `Redaction`, `ScrubStats`, and `ScrubError` are for all formats.
+- `formats/scrub_vobsub.py` — `scrub_vobsub`: the redacted copy of a VobSub track. The new `.sub` data has only
+  the packets of the SPUs of the track. Each SPU keeps its size: the RLE data is a blank image (or placeholder
+  text) and 0 bytes, so the control sequences and the packets do not move. The new `.idx` data has only the
+  track, with the new `filepos` values. A truncated SPU stays truncated. `verify` reads each SPU again.
 - `formats/` does not know the media files and their names. Each function gets a `name` for its log messages.
 - `diagnostics.py` — environment checks (package versions) for bug reports. Each source, OCR engine, and
   post-processor adds its own checks with a `check` classmethod, e.g. `TesseractEngine.check`.

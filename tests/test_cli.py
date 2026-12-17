@@ -7,6 +7,7 @@ from click.testing import CliRunner
 from pgsrip.cli import pgsrip
 from pgsrip.diagnostics import Check
 from pgsrip.formats.scrub import ScrubError
+from pgsrip.formats.vobsub import read_items
 
 from .fabricate import SAMPLE, VobSubPicture, VobSubTrack, vobsub_pair
 
@@ -90,13 +91,15 @@ def test_an_empty_age_is_an_error(tmp_path):
     assert 'is not a valid age' in result.output
 
 
-def test_scrub_skips_a_vobsub_track(tmp_path):
-    idx, sub = vobsub_pair([VobSubTrack('en', 0, (VobSubPicture(((1,),), 1000),))])
+def test_scrub_writes_an_idx_and_a_sub_file_for_a_vobsub_track(tmp_path):
+    idx, sub = vobsub_pair([VobSubTrack('en', 0, (VobSubPicture(((0, 1, 1, 0),) * 4, 1000),))])
     (tmp_path / 'movie.idx').write_bytes(idx)
     (tmp_path / 'movie.sub').write_bytes(sub)
 
     result = CliRunner().invoke(pgsrip, ['scrub', '-o', str(tmp_path / 'out'), str(tmp_path / 'movie.idx')])
 
     assert result.exit_code == 0
-    assert 'scrub supports only PGS subtitles' in result.output
-    assert not (tmp_path / 'out').exists()
+    assert 'written: 1/1 subtitles, 1/1 images redacted' in result.output
+    (item,) = read_items((tmp_path / 'out.en.idx').read_bytes(), (tmp_path / 'out.en.sub').read_bytes(), 0, 'x')
+    assert (item.start, item.x_offset, item.y_offset) == (1000, 100, 400)
+    assert item.bitmap.size == 0
