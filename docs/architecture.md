@@ -25,7 +25,8 @@
   `POST_PROCESSOR_ENTRY_POINTS`, the entry point group of the other packages.
 - `postprocessors/base.py` — `PostProcessor` protocol (`process(cues, track)`) and `PostProcessorFactory` protocol.
   A post-processor and a writer get the `Track`, not the `Subtitle`.
-- `postprocessors/cleanit.py` — `CleanitPostProcessor`, the default post-processor: the cleanit rules of the track language.
+- `postprocessors/cleanit.py` — `CleanitPostProcessor`, the default post-processor: the cleanit rules of the track
+  language. The default tag is `ocr`: pgsrip corrects the OCR errors, and does not clean the text.
 - `media.py` — `Media`, `Subtitle`, `Extraction`, and `Workspace`. `Media` is one media file: it picks the source
   and has the track selection (languages, flags, one per language, `.track<n>`) for all sources. `Subtitle` is one
   selected track to rip: its track, its source path, the base of its output paths, its extraction (`read`: the

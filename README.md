@@ -29,6 +29,9 @@ pgsrip reads the text in the images with [tesseract](https://github.com/tesserac
 tesseract is not installed, it uses [RapidOCR](docs/usage.md#rapidocr) (`pgsrip[rapidocr]`). Then it writes a `.srt` file next to your
 video. It downloads the language data that it needs automatically.
 
+pgsrip rips the subtitles as they are. It corrects only OCR errors. To also remove, for example, sound descriptions
+or ads, see [Post-processors](docs/usage.md#post-processors).
+
 ## Quick start
 
 1. Install [MKVToolNix](#install-mkvtoolnix-and-tesseract) and [tesseract](#install-mkvtoolnix-and-tesseract).
@@ -209,6 +212,8 @@ tesseract:
   download: false
 cleanit:
   tag:
+    - ocr
+    - tidy
     - no-sdh
 ```
 
