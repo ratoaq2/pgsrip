@@ -23,10 +23,14 @@ def segment(segment_type, data, pts=0):
     )
 
 
-def pcs(width=1920, height=1080, number=0, state=0x80, palette_id=0):
+def pcs(width=1920, height=1080, number=0, state=0x80, palette_id=0, objects=()):
+    """A composition that shows objects: the (object id, x, y) of each one."""
     data = width.to_bytes(2, 'big') + height.to_bytes(2, 'big') + b'\x10' + number.to_bytes(2, 'big')
+    data += bytes([state, 0, palette_id, len(objects)])
+    for object_id, x, y in objects:
+        data += object_id.to_bytes(2, 'big') + b'\x00\x00' + x.to_bytes(2, 'big') + y.to_bytes(2, 'big')
 
-    return data + bytes([state, 0, palette_id, 0])
+    return data
 
 
 def wds(x=100, y=900, width=WIDTH, height=HEIGHT):
@@ -39,8 +43,8 @@ def pds(palettes=PALETTES, palette_id=0):
     return bytes([palette_id, 0]) + b''.join(bytes(palette) for palette in palettes)
 
 
-def ods(image_data, width=WIDTH, height=HEIGHT, sequence_type=0xC0):
-    data = b'\x00\x00\x00' + bytes([sequence_type]) + (len(image_data) + 4).to_bytes(3, 'big')
+def ods(image_data, width=WIDTH, height=HEIGHT, sequence_type=0xC0, object_id=0):
+    data = object_id.to_bytes(2, 'big') + b'\x00' + bytes([sequence_type]) + (len(image_data) + 4).to_bytes(3, 'big')
 
     return data + width.to_bytes(2, 'big') + height.to_bytes(2, 'big') + image_data
 
