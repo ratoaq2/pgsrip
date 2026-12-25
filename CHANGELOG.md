@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+  - Changed: pgsrip finds more flags in the track names, with trakit 0.7.0:
+    `Signs & Songs` and `Foreign parts only` are forced, `Hearing Impaired`
+    is SDH, and `Audio Description` is descriptive. The flag is in the name
+    of the output file, for example `movie.en.forced.srt`
   - Fixed: PGS: when a subtitle has 2 images on the screen at the same time,
     pgsrip reads both. Before, only the first was correct
   - Fixed: PGS: a transparent color is not text. Before, some subtitles with
