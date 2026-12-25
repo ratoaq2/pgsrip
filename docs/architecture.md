@@ -11,7 +11,8 @@
   and returns a `ScanResult` (media, filtered out, ignored, each skipped path with its reason). `pending` keeps
   the subtitles with a file to write: the selection of `Media` does not look at the files. `prepare` gets the
   OCR engines ready for the languages of the subtitles, before the first `rip`. `rip` rips one
-  subtitle: decoding, OCR chain, post-processor chain, writers. It raises the error that stops it. `decode` picks
+  subtitle: decoding, OCR chain, post-processor chain, writers. It raises the error that stops it. `write_file`
+  moves each complete file to its path, so a failed write leaves no partial file. `decode` picks
   the decoder from the format of the track (`Track.format`): `formats/pgs.py` or `formats/vobsub.py`.
   `pending_writers`: the writers whose file is missing, or must be written again with `--force`. The default
   engines, post-processors, and writers. With `--keep-temp-files`, writes the display sets and the cues. No OCR
@@ -24,7 +25,8 @@
   `POST_PROCESSOR_ENTRY_POINTS`, the entry point group of the other packages.
 - `postprocessors/base.py` — `PostProcessor` protocol (`process(cues, track)`) and `PostProcessorFactory` protocol.
   A post-processor and a writer get the `Track`, not the `Subtitle`.
-- `postprocessors/cleanit.py` — `CleanitPostProcessor`, the default post-processor: the cleanit rules of the track language.
+- `postprocessors/cleanit.py` — `CleanitPostProcessor`, the default post-processor: the cleanit rules of the track
+  language. The default tag is `ocr`: pgsrip corrects the OCR errors, and does not clean the text.
 - `media.py` — `Media`, `Subtitle`, `Extraction`, and `Workspace`. `Media` is one media file: it picks the source
   and has the track selection (languages, flags, one per language, `.track<n>`) for all sources. `Subtitle` is one
   selected track to rip: its track, its source path, the base of its output paths, its extraction (`read`: the
@@ -48,7 +50,8 @@
 - `media_path.py` — `MediaPath`: reads and writes the file name parts (language, flags, track number,
   extension). `replace` gives a copy with other parts.
 - `formats/pgs.py` — binary PGS segment format: PDS/ODS/PCS/WDS/END parsing (`read_segments`,
-  `read_display_sets`), RLE image decoding (`PgsImage`, `decode_rle_image`), the binary helpers (`to_int`,
+  `read_display_sets`), RLE image decoding (`PgsImage`, `decode_rle_image`, and `ComposedImage` for a display
+  set that shows more than one object), the binary helpers (`to_int`,
   `safe_get`, `to_time`). `read_items` groups the display sets. A group starts at an epoch start, at an
   acquisition point, or at a normal display set with a new image. `make_item` fixes or drops a corrupted
   group. Malformed input is frequent: see `docs/corrupted_data.md`.
@@ -63,7 +66,7 @@
 - `formats/item.py` — `Item`: one subtitle image with its times, cropped to its ink (`Item.box` is where the
   ink is on the screen). The input of the OCR engines, for all formats. Its `Image` decodes on first use
   (`Image.decode`), and `Item` keeps only the cropped bitmap. An `Item` has plain values: its times, its
-  image, and its window position are never None. `Box`. The rules of all formats: `MIN_INK_LUMINANCE` (the ink) and
+  image, and its position are never None. `Box`. The rules of all formats: `MIN_INK_LUMINANCE` (the ink) and
   `MAX_END_FIX_GAP_MS` (the fix of a missing end time).
 - `plugin.py` — `PluginOption`: the options that an engine or a post-processor declares for the CLI.
 - `cue.py` — `Cue`: the text result of one item. The post-processors and the writers get the cues.
@@ -98,9 +101,10 @@
 - `formats/scrub.py` — makes a small, redacted copy of a PGS track so a reporter can share a bug sample.
   `Redaction`, `ScrubStats`, and `ScrubError` are for all formats.
 - `formats/scrub_vobsub.py` — `scrub_vobsub`: the redacted copy of a VobSub track. The new `.sub` data has only
-  the packets of the SPUs of the track. Each SPU keeps its size: the RLE data is a blank image (or placeholder
-  text) and 0 bytes, so the control sequences and the packets do not move. The new `.idx` data has only the
-  track, with the new `filepos` values. A truncated SPU stays truncated. `verify` reads each SPU again.
+  the packets of the SPUs of the track. Each SPU keeps its size, so the control sequences and the packets do not
+  move. Only the bytes that `read_control` reads stay. All the other bytes are a blank image (or placeholder text)
+  and 0 bytes, also when the SPU is corrupted. The new `.idx` data has only the track, with the new `filepos`
+  values. A truncated SPU stays truncated. `verify` reads each SPU again.
 - `formats/` does not know the media files and their names. Each function gets a `name` for its log messages.
 - `diagnostics.py` — environment checks (package versions) for bug reports. Each source, OCR engine, and
   post-processor adds its own checks with a `check` classmethod, e.g. `TesseractEngine.check`.

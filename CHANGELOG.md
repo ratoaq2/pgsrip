@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.5.0
+
+**release date:** 2026-12-25
+
+  - Breaking: pgsrip rips the image subtitles as they are. It corrects only
+    the OCR errors, and does not clean the text. Before, the default cleanit
+    rules removed, for example, speaker labels, sound descriptions, lyrics,
+    and ads, and changed the dialogue dashes. Now the default cleanit tag is
+    `ocr`. Use `--cleanit-tag default` for the old result. Your own cleanit
+    rules that have only the `default` tag also need this option
+  - Changed: pgsrip finds more flags in the track names, with trakit 0.7.0:
+    `Signs & Songs` and `Foreign parts only` are forced, `Hearing Impaired`
+    is SDH, and `Audio Description` is descriptive. The flag is in the name
+    of the output file, for example `movie.en.forced.srt`
+  - New: pgsrip supports Python 3.15, with tesseract. RapidOCR needs Python
+    3.14 or earlier, because ONNX Runtime has no wheel for Python 3.15. Before,
+    `uv tool install "pgsrip[rapidocr]"` on Python 3.15 installed pgsrip 0.2.1
+  - Fixed: PGS: when a subtitle has 2 images on the screen at the same time,
+    pgsrip reads both. Before, only the first was correct
+  - Fixed: PGS: a transparent color is not text. Before, some subtitles with
+    a border became a black image (#72)
+  - Fixed: a failed write leaves no partial subtitle file, and with `--force`
+    it keeps the old file. Before, the next run skipped the partial file
+  - Fixed: `hi` in a file name is Hindi when no language is before it, for
+    example `movie.hi.sup` or `movie.hi.sdh.sup`. Before, pgsrip read it only
+    as the hearing-impaired flag, and the language was `und`. The subtitles
+    of `movie.hi.mkv` are now `movie.en.srt`, not `movie.hi.en.srt`
+  - Fixed: a wrong `--cleanit-config` file gives a clear error with the file or
+    the rule, not a traceback
+  - Fixed: `pgsrip scrub` no longer stops on a corrupted PGS object: a segment
+    that is cut before its sequence type, or a height that is too large
+  - Fixed: `pgsrip scrub` no longer stops on a VobSub track when its `.sub`
+    file is cut inside a packet, or when a subtitle has a wrong size
+  - Fixed: `pgsrip scrub` removes the images of a corrupted track. Before, a
+    wrong size, type, or position in the file could keep an image. Now only
+    the few bytes that pgsrip reads as other values can stay
+
 ## 0.4.0
 
 **release date:** 2026-12-17

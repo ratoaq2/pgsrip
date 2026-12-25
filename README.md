@@ -29,6 +29,9 @@ pgsrip reads the text in the images with [tesseract](https://github.com/tesserac
 tesseract is not installed, it uses [RapidOCR](docs/usage.md#rapidocr) (`pgsrip[rapidocr]`). Then it writes a `.srt` file next to your
 video. It downloads the language data that it needs automatically.
 
+pgsrip rips the subtitles as they are. It corrects only OCR errors. To also remove, for example, sound descriptions
+or ads, see [Post-processors](docs/usage.md#post-processors).
+
 ## Quick start
 
 1. Install [MKVToolNix](#install-mkvtoolnix-and-tesseract) and [tesseract](#install-mkvtoolnix-and-tesseract).
@@ -64,6 +67,9 @@ Use one of these commands:
 `[rapidocr]` also installs the [RapidOCR](docs/usage.md#rapidocr) engine. Without it, pgsrip uses only tesseract.
 Remove `[rapidocr]` on a platform where ONNX Runtime has no wheel, for example Alpine Linux (musl) or an old
 Linux with glibc before 2.28. On these platforms, the install with `[rapidocr]` fails.
+
+RapidOCR does not work on Python 3.15 yet, because ONNX Runtime has no wheel for it. With Python 3.15, pgsrip uses
+only tesseract. To use RapidOCR, select Python 3.14: `uv tool install --python 3.14 "pgsrip[rapidocr]"`.
 
 To upgrade, use `uv tool upgrade pgsrip` or `pipx upgrade pgsrip`.
 
@@ -209,6 +215,8 @@ tesseract:
   download: false
 cleanit:
   tag:
+    - ocr
+    - tidy
     - no-sdh
 ```
 

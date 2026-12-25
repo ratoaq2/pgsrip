@@ -14,6 +14,7 @@ FLAG_TOKENS: dict[str, str] = {
 
 #: tokens parse() accepts for pre-tagged files to round-trip, but tokens() never produces them: Jellyfin
 #: resolves `hi` as Hindi, and `foreign` overlaps with `forced` in every player's own convention.
+#: `MediaPath` reads `hi` as Hindi when it is the first flag and no language is before it.
 FLAG_ALIASES: dict[str, str] = {
     'hi': 'hearing_impaired',
     'foreign': 'forced',

@@ -61,6 +61,48 @@ def test_media_path_round_trips_every_flag_combination(flags):
     assert str(parsed) == str(built)
 
 
+@pytest.mark.parametrize(
+    'name, language, flags, track_number, base_path',
+    [
+        ('movie.hi.srt', 'hin', TrackFlags(), None, 'movie'),
+        ('movie.hi.sdh.srt', 'hin', TrackFlags(hearing_impaired=True), None, 'movie'),
+        ('movie.hi.hi.srt', 'hin', TrackFlags(hearing_impaired=True), None, 'movie'),
+        ('movie.hi.forced.srt', 'hin', TrackFlags(forced=True), None, 'movie'),
+        ('movie.hi.sdh.track2.srt', 'hin', TrackFlags(hearing_impaired=True), 2, 'movie'),
+        ('movie.en.hi.srt', 'eng', TrackFlags(hearing_impaired=True), None, 'movie'),
+        ('movie.forced.srt', 'und', TrackFlags(), None, 'movie.forced'),
+        ('movie.forced.track2.srt', 'und', TrackFlags(), None, 'movie.forced.track2'),
+        # the first token is always the name
+        ('hi.srt', 'und', TrackFlags(), None, 'hi'),
+        ('hi.sdh.srt', 'und', TrackFlags(), None, 'hi.sdh'),
+        ('hi.hi.srt', 'hin', TrackFlags(), None, 'hi'),
+    ],
+)
+def test_media_path_reads_hi_as_hindi_when_no_language_is_before_it(name, language, flags, track_number, base_path):
+    media_path = MediaPath(name)
+
+    assert media_path.language == Language(language)
+    assert media_path.flags == flags
+    assert media_path.track_number == track_number
+    assert media_path.base_path == base_path
+    assert str(media_path) == name
+
+
+@pytest.mark.parametrize('track_number', [None, 2])
+@pytest.mark.parametrize('flags', FLAG_COMBINATIONS)
+def test_media_path_round_trips_hindi_with_every_flag_combination(flags, track_number):
+    built = MediaPath('/media/movie.mkv').replace(
+        language=Language('hin'), flags=flags, track_number=track_number, extension='srt'
+    )
+
+    parsed = MediaPath(str(built))
+
+    assert parsed.base_path == '/media/movie'
+    assert parsed.language == Language('hin')
+    assert parsed.flags == flags
+    assert parsed.track_number == track_number
+
+
 def test_media_path_renders_and_parses_a_track_number():
     built = MediaPath('/media/movie.en.mkv').replace(
         flags=TrackFlags(hearing_impaired=True), track_number=7, extension='srt'
