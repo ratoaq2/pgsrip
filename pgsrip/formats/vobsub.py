@@ -105,6 +105,8 @@ class Packet(typing.NamedTuple):
 
     start: int
     end: int
+    #: the position of the PES header
+    pes: int
     #: the position of the first SPU byte, after the substream id
     payload: int
 
@@ -132,6 +134,7 @@ def spu_packets(data: bytes, position: int, substream_id: int) -> list[Packet]:
 
         start = i if pack is None else pack
         pack = None
+        pes = i
         length = int.from_bytes(data[i + 4 : i + 6], 'big')
         packet = data[i + 6 : i + 6 + length]
         end = i + 6 + len(packet)
@@ -144,7 +147,7 @@ def spu_packets(data: bytes, position: int, substream_id: int) -> list[Packet]:
         if not payload or payload[0] != substream_id:
             continue
 
-        packets.append(Packet(start, end, end - len(payload) + 1))
+        packets.append(Packet(start, end, pes, end - len(payload) + 1))
         spu_length += len(payload) - 1
         if size is None and spu_length >= 2:
             size = int.from_bytes(join_packets(data, packets)[:2], 'big')
@@ -187,6 +190,8 @@ class Control:
     offsets: tuple[int, int] | None = None
     #: why the parse stopped before its end, for a corrupted SPU
     error: str | None = None
+    #: the positions of the bytes that the parser read. `scrub_vobsub` does not change these bytes.
+    read: set[int] = dataclasses.field(default_factory=set)
 
 
 def nibbles(b1: int, b2: int) -> tuple[int, int, int, int]:
@@ -204,16 +209,23 @@ def read_control(spu: bytes) -> Control:
     seen: set[int] = set()
     while position not in seen and position + 4 <= len(spu):
         seen.add(position)
+        control.read.update(range(position, position + 4))
         delay = int.from_bytes(spu[position : position + 2], 'big')
         next_position = int.from_bytes(spu[position + 2 : position + 4], 'big')
         i = position + 4
-        while i < len(spu) and (command := spu[i]) != 0xFF:
-            arguments = {0x03: 2, 0x04: 2, 0x05: 6, 0x06: 4}.get(command, 0)
+        while i < len(spu):
+            command = spu[i]
+            control.read.add(i)
+            if command == 0xFF:
+                break
+
+            arguments = {0x03: 2, 0x04: 2, 0x05: 6, 0x06: 4, 0x07: 2}.get(command, 0)
             if i + 1 + arguments > len(spu):
                 control.error = f'truncated command {command:#04x}'
                 break
 
             b = spu[i + 1 : i + 1 + arguments]
+            control.read.update(range(i + 1, i + 1 + arguments))
             if command == 0x00:  # forced display: not used
                 pass
             elif command == 0x01:
@@ -232,10 +244,10 @@ def read_control(spu: bytes) -> Control:
                 control.area = Area(left, top, right - left + 1, bottom - top + 1)
             elif command == 0x06:
                 control.offsets = int.from_bytes(b[:2], 'big'), int.from_bytes(b[2:], 'big')
-            elif command == 0x07 and i + 3 <= len(spu):
+            elif command == 0x07:
                 # change of the colors and the contrast inside the area: the size of the command is the
                 # first word. The image does not change.
-                arguments = max(int.from_bytes(spu[i + 1 : i + 3], 'big'), 2)
+                arguments = max(int.from_bytes(b, 'big'), 2)
             else:
                 control.error = f'unknown command {command:#04x}'
                 break

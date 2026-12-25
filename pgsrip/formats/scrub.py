@@ -4,7 +4,8 @@ A PGS stream is made of two very different parts: the segments that describe whe
 subtitle is shown, and the run length encoded bitmaps that hold the text itself. Only the bitmaps
 carry the content of the media, and almost every bug is in the first part. Scrubbing replaces the
 bitmaps and keeps everything else byte for byte, so the result is a real .sup file that pgsrip
-reads through the very same code path.
+reads through the very same code path. Only a corrupted segment that is too large is cut: it can hold
+a bitmap.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from pgsrip.formats.pgs import (
     ObjectDefinitionSegment,
     ObjectSequenceType,
     Segment,
+    SegmentType,
     read_display_sets,
 )
 
@@ -35,6 +37,8 @@ logger = logging.getLogger(__name__)
 MAX_RUN_LENGTH = 0x3FFF
 #: a segment size is stored in 2 bytes
 MAX_SEGMENT_SIZE = 0xFFFF
+#: the largest data of the segments without an image: 2 objects with a crop area, 2 windows, 256 palette entries
+MAX_DATA_SIZES = {SegmentType.PCS: 43, SegmentType.WDS: 19, SegmentType.PDS: 1282, SegmentType.END: 0}
 PLACEHOLDER_TEXT = 'Lorem ipsum dolor sit amet'
 TEXT_FONT = cv2.FONT_HERSHEY_SIMPLEX
 
@@ -158,7 +162,8 @@ def create_image_data(width: int, height: int, index: int, color: int | None) ->
 
         logger.debug('Placeholder text does not fit in a segment for display set %d, using a blank image', index)
 
-    return encode_runs(blank_rows(width, height))
+    # corrupted height: the blank rows can be larger than a segment
+    return encode_runs(blank_rows(width, height))[: MAX_SEGMENT_SIZE - OBJECT_HEADER_SIZE]
 
 
 def rebuild_segment(segment: Segment, data: bytes) -> bytes:
@@ -174,7 +179,7 @@ def redact_object(segment: ObjectDefinitionSegment, index: int, color: int | Non
     data = segment.data
     try:
         sequence_type = segment.sequence_type
-    except ValueError:
+    except (ValueError, IndexError):
         # the segment is corrupted, and that is exactly what has to be reproduced: keep its header
         logger.debug('Keeping the header of a corrupted object segment in display set %d', index)
         return rebuild_segment(segment, data[:4])
@@ -195,6 +200,19 @@ def redact_object(segment: ObjectDefinitionSegment, index: int, color: int | Non
     return rebuild_segment(segment, bytes(header) + image_data)
 
 
+def cut_segment(segment: Segment) -> bytes:
+    """The segment without the data that is not valid for its type. With a wrong size or type, it can be a bitmap."""
+    data = segment.data[: MAX_DATA_SIZES[segment.type]]
+    if segment.type == SegmentType.PDS:
+        # each palette index is there only one time. In a bitmap, a value soon comes again.
+        indexes = data[2::5]
+        count = next((i for i, index in enumerate(indexes) if index in indexes[:i]), len(indexes))
+        data = data[: 2 + 5 * count]
+
+    # a valid segment stays the same, also when the end of the file cuts it
+    return segment.bytes if data == segment.data else rebuild_segment(segment, data)
+
+
 def redact_display_set(display_set: DisplaySet, redaction: Redaction) -> tuple[bytes, int]:
     """Return the bytes of a display set without its original bitmaps, and how many were replaced."""
     color = find_text_color(display_set) if redaction == Redaction.SYNTHETIC else None
@@ -205,7 +223,7 @@ def redact_display_set(display_set: DisplaySet, redaction: Redaction) -> tuple[b
             data += redact_object(segment, display_set.index, color)
             redacted += 1
         else:
-            data += segment.bytes
+            data += cut_segment(segment)
 
     return bytes(data), redacted
 

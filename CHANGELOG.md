@@ -12,6 +12,13 @@
     example `movie.hi.sup` or `movie.hi.sdh.sup`. Before, pgsrip read it only
     as the hearing-impaired flag, and the language was `und`. The subtitles
     of `movie.hi.mkv` are now `movie.en.srt`, not `movie.hi.en.srt`
+  - Fixed: `pgsrip scrub` no longer stops on a corrupted PGS object: a segment
+    that is cut before its sequence type, or a height that is too large
+  - Fixed: `pgsrip scrub` no longer stops on a VobSub track when its `.sub`
+    file is cut inside a packet, or when a subtitle has a wrong size
+  - Fixed: `pgsrip scrub` removes the images of a corrupted track. Before, a
+    wrong size, type, or position in the file could keep an image. Now only
+    the few bytes that pgsrip reads as other values can stay
 
 ## 0.4.0
 

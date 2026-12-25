@@ -87,42 +87,37 @@ def synthetic_values(
 
 
 def redact_spu(spu: bytes, index: int, redaction: Redaction, palette: list[tuple[int, int, int]] | None) -> bytes:
-    """The SPU with no original image, with the same size. Each byte of the RLE data is replaced.
+    """The SPU with no original image, with the same size.
 
-    `spu` is the payload of the packets: it can continue after the SPU size. A blank image is written at the
-    position of each field. The other bytes before the control sequences and after the SPU size are 0: `read_spu`
-    does not read the bytes after the size, and the 0 bytes of RLE data decode as blank lines.
+    `spu` is the payload of the packets: it can continue after the SPU size. Only the 2 positions at its start and the
+    bytes that `read_control` reads stay. All the other bytes are 0, which decode as blank lines: when the SPU is
+    corrupted, any of them can be image data.
     """
-    limit = min(int.from_bytes(spu[:2], 'big'), len(spu)) if len(spu) >= 2 else len(spu)
-    control_position = int.from_bytes(spu[2:4], 'big') if len(spu) >= 4 else 0
-    # with no valid control position, the decoder reads no control sequence: no byte of the SPU stays
-    end = control_position if 4 <= control_position <= limit else len(spu)
-    data = bytearray(spu)
-    data[4:end] = bytes(max(0, end - 4))
-    data[limit:] = bytes(len(spu) - limit)
+    original = spu[: int.from_bytes(spu[:2], 'big')]
+    control = read_control(original)
+    kept = control.read | set(range(4))
+    data = bytearray(value if position in kept else 0 for position, value in enumerate(spu))
 
-    control = read_control(spu[:limit])
-    area, offsets = control.area, control.offsets
-    if area is None or area.width <= 0 or area.height <= 0 or offsets is None:
+    area, offsets, colors, alphas = control.area, control.offsets, control.colors, control.alphas
+    if redaction != Redaction.SYNTHETIC or offsets is None or colors is None or alphas is None:
+        return bytes(data)
+    if area is None or area.width <= 0 or area.height <= 0:
         return bytes(data)
 
-    values: npt.NDArray[np.uint8] | None = None
-    if redaction == Redaction.SYNTHETIC and control.colors is not None and control.alphas is not None:
-        lut = make_lut(control.colors, control.alphas, palette)
-        values = synthetic_values(spu[:limit], offsets, area.width, area.height, lut, index)
+    values = synthetic_values(original, offsets, area.width, area.height, make_lut(colors, alphas, palette), index)
+    if values is None:
+        return bytes(data)
 
-    blank: Rows = [[(0, area.width)]] * area.height
-    rows: Rows = blank if values is None else [to_runs(row) for row in values]
-    boundaries = sorted({*offsets, end})
-    regions = [(offset, next((b for b in boundaries if b > offset), offset)) for offset in offsets]
+    rows = [to_runs(row) for row in values]
     fields = [encode_field(rows[field::2]) for field in range(2)]
-    if rows is not blank and any(len(f) > stop - start for f, (start, stop) in zip(fields, regions, strict=True)):
+    places = [i for start, field in zip(offsets, fields, strict=True) for i in range(start, start + len(field))]
+    # the text cannot replace a byte that stays, a byte of the other field, or a byte after the SPU
+    if len(set(places)) < len(places) or not set(places) <= set(range(len(original))) - kept:
         logger.debug('Placeholder text does not fit in the SPU %d, using a blank image', index)
-        fields = [encode_field(blank[field::2]) for field in range(2)]
+        return bytes(data)
 
-    for field, (start, stop) in zip(fields, regions, strict=True):
-        if 4 <= start < end:
-            data[start : start + min(len(field), stop - start)] = field[: stop - start]
+    for place, value in zip(places, b''.join(fields), strict=True):
+        data[place] = value
     return bytes(data)
 
 
@@ -198,7 +193,14 @@ def scrub_vobsub(
         start = 0
         for packet in packets:
             length = packet.end - packet.payload
-            sub += sub_data[packet.start : packet.payload] + spu[start : start + length]
+            sub += sub_data[packet.start : packet.pes + 4]
+            # the real length: the header of a packet cut at the end of the file still gives the full length
+            sub += (packet.end - packet.pes - 6).to_bytes(2, 'big')
+            sub += sub_data[packet.pes + 6 : packet.pes + 9]
+            # the header data: only the PTS stays (5 bytes). With a wrong length, the other bytes can be image data.
+            header = sub_data[packet.pes + 9 : packet.payload - 1]
+            sub += header[:5].ljust(len(header), b'\xff')
+            sub += sub_data[packet.payload - 1 : packet.payload] + spu[start : start + length]
             start += length
         if packets and (len(original) < 2 or len(original) < int.from_bytes(original[:2], 'big')):
             # a truncated SPU: the read stops here, and does not continue in the next SPU

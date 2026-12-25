@@ -100,9 +100,10 @@
 - `formats/scrub.py` — makes a small, redacted copy of a PGS track so a reporter can share a bug sample.
   `Redaction`, `ScrubStats`, and `ScrubError` are for all formats.
 - `formats/scrub_vobsub.py` — `scrub_vobsub`: the redacted copy of a VobSub track. The new `.sub` data has only
-  the packets of the SPUs of the track. Each SPU keeps its size: the RLE data is a blank image (or placeholder
-  text) and 0 bytes, so the control sequences and the packets do not move. The new `.idx` data has only the
-  track, with the new `filepos` values. A truncated SPU stays truncated. `verify` reads each SPU again.
+  the packets of the SPUs of the track. Each SPU keeps its size, so the control sequences and the packets do not
+  move. Only the bytes that `read_control` reads stay. All the other bytes are a blank image (or placeholder text)
+  and 0 bytes, also when the SPU is corrupted. The new `.idx` data has only the track, with the new `filepos`
+  values. A truncated SPU stays truncated. `verify` reads each SPU again.
 - `formats/` does not know the media files and their names. Each function gets a `name` for its log messages.
 - `diagnostics.py` — environment checks (package versions) for bug reports. Each source, OCR engine, and
   post-processor adds its own checks with a `check` classmethod, e.g. `TesseractEngine.check`.
