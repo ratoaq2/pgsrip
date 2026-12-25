@@ -109,6 +109,15 @@ movie.en.sdh.srt          a hearing-impaired English track
 movie.pt-BR.forced.srt    a forced Brazilian Portuguese track
 ```
 
+pgsrip reads the same format from the name of a `.sup` or `.idx` file. It also reads `hi` as the `sdh` flag, but only
+after a language. When no language is before the flags and the first flag is `hi`, it is Hindi:
+
+```text
+movie.hi.sup              a plain Hindi track
+movie.hi.sdh.sup          a hearing-impaired Hindi track
+movie.en.hi.sup           a hearing-impaired English track
+```
+
 Two selected tracks of one media file can get the same name. Then pgsrip adds `.track<n>` to the name. The first
 track keeps the plain name. pgsrip numbers each next track in order, for example `movie.en.srt` and
 `movie.en.track2.srt`. The name is the same at each run. It does not change with the other tracks or with the

@@ -8,6 +8,10 @@
     a border became a black image (#72)
   - Fixed: a failed write leaves no partial subtitle file, and with `--force`
     it keeps the old file. Before, the next run skipped the partial file
+  - Fixed: `hi` in a file name is Hindi when no language is before it, for
+    example `movie.hi.sup` or `movie.hi.sdh.sup`. Before, pgsrip read it only
+    as the hearing-impaired flag, and the language was `und`. The subtitles
+    of `movie.hi.mkv` are now `movie.en.srt`, not `movie.hi.en.srt`
 
 ## 0.4.0
 
