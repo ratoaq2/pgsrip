@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+
+**release date:** 2026-12-25
 
   - Breaking: pgsrip rips the image subtitles as they are. It corrects only
     the OCR errors, and does not clean the text. Before, the default cleanit
