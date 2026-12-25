@@ -68,6 +68,9 @@ Use one of these commands:
 Remove `[rapidocr]` on a platform where ONNX Runtime has no wheel, for example Alpine Linux (musl) or an old
 Linux with glibc before 2.28. On these platforms, the install with `[rapidocr]` fails.
 
+RapidOCR does not work on Python 3.15 yet, because ONNX Runtime has no wheel for it. With Python 3.15, pgsrip uses
+only tesseract. To use RapidOCR, select Python 3.14: `uv tool install --python 3.14 "pgsrip[rapidocr]"`.
+
 To upgrade, use `uv tool upgrade pgsrip` or `pipx upgrade pgsrip`.
 
 ### Install MKVToolNix and tesseract

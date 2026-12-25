@@ -165,8 +165,9 @@ myocr` is an error. Plug-in engines are never part of auto. `pgsrip doctor` show
 on ONNX Runtime. It needs no program on the system. The `rapidocr` extra installs it:
 `pip install "pgsrip[rapidocr]"`. The extra works on Windows (x64 and ARM64), macOS (Apple silicon), and Linux
 with glibc 2.28 or later (x86_64 and aarch64). These are the platforms with ONNX Runtime wheels. On other
-machines, for example macOS on Intel, the extra installs nothing. On musl Linux (Alpine) and older glibc, the install with the
-extra fails: install pgsrip without it. Without RapidOCR, `pgsrip doctor` shows `rapidocr not installed`.
+machines, for example macOS on Intel, and on Python 3.15, the extra installs nothing. On musl Linux (Alpine) and
+older glibc, the install with the extra fails: install pgsrip without it. Without RapidOCR, `pgsrip doctor` shows
+`rapidocr not installed`.
 
 No environment marker can detect musl, so RapidOCR cannot be a normal dependency with a marker.
 

@@ -12,6 +12,9 @@
     `Signs & Songs` and `Foreign parts only` are forced, `Hearing Impaired`
     is SDH, and `Audio Description` is descriptive. The flag is in the name
     of the output file, for example `movie.en.forced.srt`
+  - New: pgsrip supports Python 3.15, with tesseract. RapidOCR needs Python
+    3.14 or earlier, because ONNX Runtime has no wheel for Python 3.15. Before,
+    `uv tool install "pgsrip[rapidocr]"` on Python 3.15 installed pgsrip 0.2.1
   - Fixed: PGS: when a subtitle has 2 images on the screen at the same time,
     pgsrip reads both. Before, only the first was correct
   - Fixed: PGS: a transparent color is not text. Before, some subtitles with
