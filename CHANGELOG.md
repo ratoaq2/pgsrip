@@ -16,6 +16,8 @@
     example `movie.hi.sup` or `movie.hi.sdh.sup`. Before, pgsrip read it only
     as the hearing-impaired flag, and the language was `und`. The subtitles
     of `movie.hi.mkv` are now `movie.en.srt`, not `movie.hi.en.srt`
+  - Fixed: a wrong `--cleanit-config` file gives a clear error with the file or
+    the rule, not a traceback
   - Fixed: `pgsrip scrub` no longer stops on a corrupted PGS object: a segment
     that is cut before its sequence type, or a height that is too large
   - Fixed: `pgsrip scrub` no longer stops on a VobSub track when its `.sub`
