@@ -248,6 +248,31 @@ def test_a_cleanit_config_that_is_not_a_file_is_rejected(media_dir: typing.Any, 
     assert 'Invalid cleanit configuration' in result.output
 
 
+@pytest.mark.parametrize(
+    'content, reason',
+    [
+        ('rules:\n  bad:\n    tags: ocr\n    patterns: "("\n', 'in the rule bad'),
+        ('rules:\n  bad:\n    tags: ocr\n    patterns: a\n    nope: 1\n', 'nope'),
+        ('rules: [', 'rules.yml'),
+        ('- a list\n', 'rules.yml'),
+    ],
+    ids=['pattern', 'unknown key', 'yaml', 'not a mapping'],
+)
+def test_a_wrong_cleanit_config_is_a_usage_error(
+    content: str, reason: str, media_dir: typing.Any, tmp_path: typing.Any
+) -> None:
+    config = tmp_path / 'rules.yml'
+    config.write_text(content, encoding='utf-8')
+
+    result = rip('--engine', 'plugin', '--cleanit-config', str(config), str(media_dir))
+
+    assert result.exit_code == 2, result.output
+    assert 'Invalid cleanit configuration' in result.output
+    assert reason in result.output
+    # the reason only, not the full schema
+    assert 'Failed validating' not in result.output
+
+
 def test_a_cleanit_tag_with_no_rule_is_rejected(media_dir: typing.Any) -> None:
     result = rip('--engine', 'plugin', '-t', 'nope', str(media_dir))
 
