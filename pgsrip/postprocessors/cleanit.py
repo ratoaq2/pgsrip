@@ -15,6 +15,10 @@ if typing.TYPE_CHECKING:
     from pgsrip.sources.base import Track
 
 
+#: only the OCR errors: pgsrip rips the subtitles as they are, and does not clean them
+DEFAULT_TAGS = ('ocr',)
+
+
 class CleanitPostProcessor(PostProcessor, PostProcessorFactory):
     """The default post-processor: applies the cleanit rules of the track language to each cue."""
 
@@ -23,16 +27,17 @@ class CleanitPostProcessor(PostProcessor, PostProcessorFactory):
         PluginOption(
             'tag',
             multiple=True,
-            default=('default',),
+            default=DEFAULT_TAGS,
             aliases=('-t', '--tag'),
-            help='Rule tags to be used, e.g. ocr, tidy, no-sdh, no-style, no-lyrics, no-spam '
-            '(can be used multiple times).',
+            help='Rule tag to use: ocr, tidy, no-sdh, no-lyrics, no-spam, no-style, minimal (ocr and tidy), default '
+            '(all except no-style), all, or a tag of your cleanit configuration file. Use it more than one time for '
+            'more tags.',
         ),
     )
 
     def __init__(self, config_path: str | None = None, tags: typing.Collection[str] | None = None):
         self.config = Config.from_path(config_path) if config_path else Config()
-        self.tags = set(tags or {'default'})
+        self.tags = set(tags or DEFAULT_TAGS)
 
     @classmethod
     def from_settings(cls, settings: dict[str, typing.Any]) -> CleanitPostProcessor:

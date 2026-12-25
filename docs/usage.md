@@ -369,9 +369,19 @@ Use the engine by name, alone or in a chain. A plug-in cannot replace a built-in
 
 ## Post-processors
 
+pgsrip rips the image subtitles as they are. It corrects the OCR errors, but it does not clean the text: speaker
+labels, sound descriptions, lyrics, and ads stay.
+
 After the chain of OCR engines, a chain of post-processors changes the text of the cues of the track. The
-default post-processor is cleanit. It removes, for example, speaker labels, lyrics, and ads. Other Python
-packages can add a post-processor (see [Add a post-processor](#add-a-post-processor)).
+default post-processor is cleanit. For example, `l'm` becomes `I'm`. Its OCR rules also replace typographic
+characters: `…` becomes `...`, and curly quotes become straight quotes. Other Python packages
+can add a post-processor (see [Add a post-processor](#add-a-post-processor)).
+
+To clean the text too, use the `default` tag of cleanit:
+
+```bash
+pgsrip --cleanit-tag default mymedia.mkv
+```
 
 Use `--post-processor` more than one time to make a chain. Each post-processor gets the cues of the one before
 it:
@@ -386,9 +396,24 @@ pgsrip leaves out the cues that have no text at the end of the chain.
 
 ### cleanit options
 
-- `--cleanit-config`: a cleanit rules file. Its rules are added to the default rules.
-- `-t`, `--tag`, or `--cleanit-tag`: the rule tags to use, e.g. `ocr`, `tidy`, `no-sdh`, `no-style`,
-  `no-lyrics`, `no-spam`. The default tag is `default`. Use it more than one time for more tags.
+- `--cleanit-config`: a cleanit rules file. Its rules are added to the rules of cleanit. pgsrip uses a rule only
+  when the rule has one of the selected tags, or no tag.
+- `-t`, `--tag`, or `--cleanit-tag`: a rule tag to use. The default is `ocr`. Use it more than one time for more
+  tags. Your tags replace the default: add `ocr` to keep the OCR rules.
+
+| Tag | What it does |
+| --- | --- |
+| `ocr` | Corrects common OCR errors. |
+| `tidy` | Corrects spaces, dashes, and punctuation. |
+| `no-sdh` | Removes sound descriptions and speaker names. Use it with `tidy`, which removes the dashes that stay. |
+| `no-lyrics` | Removes song lyrics. |
+| `no-spam` | Removes ads and credits. |
+| `no-style` | Removes font style tags, for example `<i>`. |
+| `minimal` | `ocr` and `tidy`. |
+| `default` | All the rules except `no-style`. |
+| `all` | All the rules. |
+
+The [cleanit documentation](https://github.com/ratoaq2/cleanit#rule-tags) has examples.
 
 A [configuration file](../README.md#configuration-file) can also set the chain and the cleanit options:
 
@@ -399,6 +424,8 @@ post_processor:
 cleanit:
   config: /data/cleanit.yml
   tag:
+    - ocr
+    - tidy
     - no-sdh
     - no-spam
 ```

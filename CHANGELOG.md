@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+  - Breaking: pgsrip rips the image subtitles as they are. It corrects only
+    the OCR errors, and does not clean the text. Before, the default cleanit
+    rules removed, for example, speaker labels, sound descriptions, lyrics,
+    and ads, and changed the dialogue dashes. Now the default cleanit tag is
+    `ocr`. Use `--cleanit-tag default` for the old result. Your own cleanit
+    rules that have only the `default` tag also need this option
   - Changed: pgsrip finds more flags in the track names, with trakit 0.7.0:
     `Signs & Songs` and `Foreign parts only` are forced, `Hearing Impaired`
     is SDH, and `Audio Description` is descriptive. The flag is in the name
