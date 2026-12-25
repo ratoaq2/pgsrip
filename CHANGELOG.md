@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+  - Fixed: PGS: when a subtitle has 2 images on the screen at the same time,
+    pgsrip reads both. Before, only the first was correct
+  - Fixed: PGS: a transparent color is not text. Before, some subtitles with
+    a border became a black image (#72)
+
 ## 0.4.0
 
 **release date:** 2026-12-17

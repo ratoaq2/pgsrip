@@ -42,7 +42,7 @@ class Item:
         #: in milliseconds
         self.end = end
         self.image = image
-        #: the position of the window on the screen
+        #: the position of the image on the screen
         self.x_offset = x_offset
         self.y_offset = y_offset
         #: the subtitle of the item, for the log messages

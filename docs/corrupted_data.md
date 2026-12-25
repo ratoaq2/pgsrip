@@ -9,8 +9,19 @@ Malformed PGS (bad muxing, truncated segments) is the norm, not exceptional. Deg
 - `read_items` drops a display set with no PCS, with a composition state or an object sequence type that does
   not exist, or with a PCS or a WDS that is too short (`DisplaySet.error`), with a warning. `formats/scrub.py`
   keeps these display sets byte for byte: they reproduce the bug.
-- The palette of an item is the PDS with the `palette_id` of the PCS, else the last PDS. An item with no PDS is
-  dropped, with a warning.
+- The first palette of an item is the PDS with the `palette_id` of the PCS, else the last PDS. A PDS with no
+  data is ignored. When the first display set has no PDS, the item is dropped, with a warning.
+- A transparent palette entry is not ink. A subtitle can fade in with palette updates, so each entry has the
+  value of the time when it is the most visible (`visible_palette`). One palette for the whole item is not
+  correct: in a cross-fade, the palette also has the entries of the subtitle before it. A display set
+  that shows only other objects does not count. When a corrupted PCS gives no object, its palette counts.
+- The image of an item has the objects that its display set defines and its PCS shows, at their positions. When
+  the PCS shows none of them, the image is the first object. With more than one object, the part of an object
+  outside the screen is cut. A cross-fade also shows the object of the item before: it is not in the image,
+  because that item has its text.
+- The next segments of a split object belong to the object before them, also with a wrong object id.
+- A gap of more than `MAX_OBJECT_GAP` rows between 2 objects is cut. Then the bottom of `Item.box` is higher than
+  on the screen.
 - The debug files (`Segment.to_json`) write `invalid` for a field that cannot be read.
 - Don't tighten these into hard failures without confirming that's actually wanted.
 
