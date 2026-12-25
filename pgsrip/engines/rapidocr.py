@@ -30,7 +30,10 @@ logger = logging.getLogger(__name__)
 #: the packages of the rapidocr extra
 PACKAGES = ('rapidocr', 'onnxruntime')
 INSTALL_URL = 'https://github.com/ratoaq2/pgsrip#install-pgsrip'
-RAPIDOCR_HINT = f'Install pgsrip with RapidOCR: uv tool install "pgsrip[rapidocr]" (other ways: {INSTALL_URL})'
+#: onnxruntime has no wheel for Python 3.15
+RAPIDOCR_HINT = (
+    f'Install pgsrip with RapidOCR: uv tool install --python 3.14 "pgsrip[rapidocr]" (other ways: {INSTALL_URL})'
+)
 #: a cue with a character score below this value (0-100) is doubtful: the next engine of the chain reads it again.
 DEFAULT_THRESHOLD = 90
 MODELS = ('tiny', 'small', 'medium')
