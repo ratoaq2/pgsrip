@@ -18,14 +18,18 @@ class SrtWriter(Writer):
     extension: typing.ClassVar[str] = 'srt'
 
     def write(self, path: str, cues: list[Cue], track: Track, encoding: str | None) -> None:
-        subs = SubRipFile(path=path)
+        subs = SubRipFile()
         for cue in cues:
             if cue.text:
                 subs.append(
                     SubRipItem(0, SubRipTime.from_ordinal(cue.start), SubRipTime.from_ordinal(cue.end), cue.text)
                 )
         subs.clean_indexes()
-        subs.save(encoding=encoding)
+        # not `subs.save`: it does not close the file when a character is not in the encoding, and Windows
+        # cannot remove an open file.
+        # newline='': pysrt writes the line ends.
+        with open(path, mode='w', encoding=encoding or 'utf-8', newline='') as f:
+            subs.write_into(f)
 
     def __repr__(self) -> str:
         return f'<{self.__class__.__name__}>'

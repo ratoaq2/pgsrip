@@ -11,7 +11,8 @@
   and returns a `ScanResult` (media, filtered out, ignored, each skipped path with its reason). `pending` keeps
   the subtitles with a file to write: the selection of `Media` does not look at the files. `prepare` gets the
   OCR engines ready for the languages of the subtitles, before the first `rip`. `rip` rips one
-  subtitle: decoding, OCR chain, post-processor chain, writers. It raises the error that stops it. `decode` picks
+  subtitle: decoding, OCR chain, post-processor chain, writers. It raises the error that stops it. `write_file`
+  moves each complete file to its path, so a failed write leaves no partial file. `decode` picks
   the decoder from the format of the track (`Track.format`): `formats/pgs.py` or `formats/vobsub.py`.
   `pending_writers`: the writers whose file is missing, or must be written again with `--force`. The default
   engines, post-processors, and writers. With `--keep-temp-files`, writes the display sets and the cues. No OCR
