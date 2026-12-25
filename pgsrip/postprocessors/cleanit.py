@@ -40,7 +40,14 @@ class CleanitPostProcessor(PostProcessor, PostProcessorFactory):
         if path and not os.path.isfile(path):
             raise ValueError(f'Invalid cleanit configuration: {path}')
 
-        post_processor = cls(path, settings['tag'])
+        try:
+            post_processor = cls(path, settings['tag'])
+        except Exception as e:
+            # cleanit adds a note with the file or the rule. The text of a schema error has the full schema: `message`
+            # is the reason only.
+            place = ' '.join(['Invalid cleanit configuration', *getattr(e, '__notes__', [])])
+            raise ValueError(f'{place}: {getattr(e, "message", e)}') from e
+
         if not post_processor.config.select_rules(tags=post_processor.tags):
             raise ValueError(f'No cleanit rules defined for {", ".join(sorted(post_processor.tags))}')
 
