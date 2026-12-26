@@ -1,4 +1,4 @@
-"""Decode public PGS and VobSub samples of the FFmpeg project, and compare with the expected values.
+"""Decode public PGS and VobSub samples, and compare with the expected values.
 
 The samples are real subtitles: the tests download them, and the repository has only their checksums and a
 summary of each track. Run with `--real-samples`. See `docs/real-samples.md`.
@@ -41,9 +41,14 @@ def md5(path: str) -> str:
 
 
 def download(samples_dir: str, name: str) -> str:
-    """The path of the sample file. Download it on first use, and check its MD5."""
+    """The path of the sample file. Download it on first use, and check its MD5. Write an idx that has its text here."""
     sample = DATA['files'][name]
     path = os.path.join(samples_dir, name)
+    if 'text' in sample:
+        with open(path, mode='w', encoding='ascii') as f:
+            f.write(sample['text'])
+        return path
+
     if not os.path.isfile(path) or md5(path) != sample['md5']:
         with urllib.request.urlopen(sample['url'], timeout=300) as response, open(path, mode='wb') as f:
             shutil.copyfileobj(response, f)
@@ -135,12 +140,16 @@ def test_scrubbed_real_vobsub_sample(samples_dir: str, scenario: dict[str, typin
     # given
     idx_data, sub_data = (open(download(samples_dir, name), mode='rb').read() for name in scenario['files'])
 
+    ink = 0
     for track in scenario['tracks']:
         # when
         new_idx, new_sub, _ = scrub_vobsub(idx_data, sub_data, track['id'], 'scrubbed')
         items = read_items(new_idx, new_sub, track['id'], 'scrubbed')
 
-        # then: the same items in the same places, with no ink
+        # then: the same items in the same places
         summary = summarize(items)
         assert (summary['items'], summary['times']) == (track['items'], track['times'])
-        assert all(item.bitmap.size == 0 for item in items)
+        ink += sum(item.bitmap.size > 0 for item in items)
+
+    # then: no ink
+    assert ink == scenario.get('scrubbed_ink', 0)

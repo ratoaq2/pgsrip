@@ -2,15 +2,14 @@ name: Real samples
 
 on:
   schedule:
-    # each Monday: the samples are on an external server
+    # each Monday: the samples are on external servers
     - cron: "0 5 * * 1"
   workflow_dispatch:
+  push:
+    # also saves the cache of the samples that the pull requests read
+    branches:
+      - main
   pull_request:
-    paths:
-      - "pgsrip/formats/**"
-      - "pgsrip/sources/**"
-      - "pgsrip/media.py"
-      - "tests/test_real_samples.*"
 
 permissions:
   contents: read
