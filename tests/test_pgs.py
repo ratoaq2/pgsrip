@@ -439,6 +439,29 @@ def test_a_subtitle_that_fades_in_with_a_corrupted_composition_keeps_its_ink(com
     assert item.bitmap.shape == (5, 40)
 
 
+def test_a_new_image_with_no_palette_uses_the_palette_of_an_earlier_display_set(name):
+    """2 texts on the screen: the second one is replaced, with no new palette."""
+    dark = ((1, 16, 128, 128, 255),)
+    both = ((0, 100, 900), (1, 1700, 100))
+    data = b''.join(
+        [
+            # an earlier epoch: its palette is not used
+            shown_set(pcs(objects=((0, 100, 900),)), block_ods(0, 20, 8), palettes=dark),
+            shown_set(pcs(objects=both), block_ods(0, 20, 8), block_ods(1, 8, 20), pts=2 * 90000),
+            segment(SegmentType.PCS, pcs(state=0, objects=both), pts=4 * 90000),
+            segment(SegmentType.WDS, wds(), pts=4 * 90000),
+            segment(SegmentType.ODS, block_ods(0, 30, 8), pts=4 * 90000),
+            segment(SegmentType.END, b'', pts=4 * 90000),
+            clear_set(number=3, pts=6 * 90000),
+        ]
+    )
+
+    items = read_items(read_display_sets(data, name), name)
+
+    assert [(item.start, item.end) for item in items][1:] == [(2000, 4000), (4000, 6000)]
+    assert (items[2].height, items[2].width) == (8, 30)
+
+
 def test_an_empty_object_with_the_same_id_does_not_remove_the_image(name):
     data = shown_set(SHOWS_OBJECT_0, block_ods(0, 40, 5), ods(b'', 0, 0)) + clear_set(number=1, pts=2 * 90000)
 
