@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 
 #: the delay of a control sequence counts units of 1024 ticks of a 90 kHz clock
 DELAY_UNIT_MS = 1024 / 90
+#: the largest delay (12 minutes) of a stop command: the subtitle has no end time. ffmpeg writes it.
+NO_STOP_DELAY = 0xFFFF
 #: the substream id of the idx track with index 0
 FIRST_SUBSTREAM_ID = 0x20
 PACK_START_CODE = 0xBA
@@ -363,6 +365,10 @@ def make_item(
     """The item of an SPU. Fix a missing end time with the start of the next item. None when it is corrupted."""
     start = time + round((control.start or 0) * DELAY_UNIT_MS)
     end = time + round(control.stop * DELAY_UNIT_MS) if control.stop is not None else None
+    if control.stop == NO_STOP_DELAY:
+        end = start + MAX_END_FIX_GAP_MS
+        if next_start is not None and next_start >= start:
+            end = min(end, max(start + 1, next_start - 1))
     label = f'{name} [{format_time(start)} --> {format_time(end)}]'
 
     errors = []

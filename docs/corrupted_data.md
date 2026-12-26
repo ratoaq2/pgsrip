@@ -42,4 +42,7 @@ Malformed PGS (bad muxing, truncated segments) is the norm, not exceptional. Deg
   offsets, or no colors.
 - A missing stop command: the item ends before the next item, with the PGS rule (`MAX_END_FIX_GAP_MS`), else it
   is dropped.
+- The largest stop delay (`NO_STOP_DELAY`, 12 minutes) is not a time. ffmpeg writes it for a subtitle with no
+  duration. The item ends before the next item, and at most `MAX_END_FIX_GAP_MS` after its start. It is valid, so it
+  is not dropped.
 - A missing pixel of a truncated RLE image gets the pixel value 0 (background).

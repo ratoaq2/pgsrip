@@ -23,6 +23,9 @@
     a border became a black image (#72)
   - Fixed: PGS: a new image that uses the palette of an earlier image is no
     longer lost. Before, pgsrip dropped it with the warning `no palette`
+  - Fixed: VobSub: a subtitle with no duration, as ffmpeg writes it, ends
+    before the next one, after 10 seconds at most. Before, it was on the
+    screen for 12 minutes
   - Fixed: a failed write leaves no partial subtitle file, and with `--force`
     it keeps the old file. Before, the next run skipped the partial file
   - Fixed: `hi` in a file name is Hindi when no language is before it, for
