@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import typing
+import uuid
 from collections.abc import Sequence
 
 from pgsrip.cue import Cue
@@ -24,7 +25,7 @@ from pgsrip.options import Options
 from pgsrip.postprocessors.base import PostProcessor
 from pgsrip.postprocessors.cleanit import CleanitPostProcessor
 from pgsrip.sources import EXTENSIONS
-from pgsrip.sources.base import SourceError
+from pgsrip.sources.base import SourceError, Track
 from pgsrip.writers.base import Writer
 from pgsrip.writers.srt import SrtWriter
 
@@ -192,8 +193,24 @@ def rip(subtitle: Subtitle, options: Options | None = None) -> bool:
             dump_cues(subtitle.debug_dir, 'cues.json', cues, seconds)
 
         for writer in to_write:
-            writer.write(str(subtitle.output_path(writer)), cues, subtitle.track, options.encoding)
+            write_file(writer, str(subtitle.output_path(writer)), cues, subtitle.track, options.encoding)
         return True
+
+
+def write_file(writer: Writer, path: str, cues: list[Cue], track: Track, encoding: str | None) -> None:
+    """Write the file next to its path, then move it there: a failed write leaves no partial file.
+
+    The next run skips a track with a subtitle file, so a partial file is never completed.
+    """
+    # a short name with the same extension: the name of the file can have the maximum length
+    temp_name = f'.pgsrip-{uuid.uuid4().hex[:8]}.{writer.extension}'
+    temp_path = os.path.join(os.path.dirname(path), temp_name)
+    try:
+        writer.write(temp_path, cues, track, encoding)
+        os.replace(temp_path, path)
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
 
 
 def decode(subtitle: Subtitle) -> list[Item]:

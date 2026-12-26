@@ -28,14 +28,16 @@ class MediaPath:
                 track_number = int(match.group(1))
                 tokens = tokens[:-1]
 
-        flags, tokens = TrackFlags.parse(tokens) if len(tokens) > 1 else (TrackFlags(), tokens)
-
-        language = Language.fromcleanit(tokens[-1]) if len(tokens) > 1 else None
-        if language:
-            self.language = language
-            self.base_path = '.'.join(tokens[:-1])
-            self.flags = flags
-            self.track_number = track_number
+        # the first token is always the name
+        first_flag = 1 + len(TrackFlags.parse(tokens[1:])[1])
+        # the language is before the flags. Else the first flag token can be the language: `hi` is also Hindi.
+        for i in (first_flag - 1, first_flag):
+            if 0 < i < len(tokens) and (language := Language.fromcleanit(tokens[i])):
+                self.language = language
+                self.base_path = '.'.join(tokens[:i])
+                self.flags = TrackFlags.parse(tokens[i + 1 :])[0]
+                self.track_number = track_number
+                break
         else:
             self.language = Language.fromcleanit('und')
             self.base_path = file_part

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import importlib.metadata
 import json
+import types
 import typing
 
 import pysrt
 import pytest
+from babelfish import Language
 from click.testing import CliRunner
 
 from pgsrip.api import post_processors
@@ -24,8 +26,6 @@ from pgsrip.postprocessors.cleanit import CleanitPostProcessor
 from .test_engines import PluginEngine, fake_tesseract, read_texts, rip
 
 if typing.TYPE_CHECKING:
-    from babelfish import Language
-
     from pgsrip.cue import Cue
     from pgsrip.formats.item import Item
     from pgsrip.sources.base import Track
@@ -34,10 +34,10 @@ __all__ = ['fake_tesseract']
 
 
 class SpeakerEngine(PluginEngine):
-    """An engine of another package that reads a speaker label: the default cleanit rules remove it."""
+    """An engine of another package that reads a speaker label, and `l` in place of `I`."""
 
     def recognize(self, items: list[Item], language: Language, debug_dir: str | None) -> list[Reading]:
-        return [Reading(f'MAN:  Hello {item.index}') for item in items]
+        return [Reading(f"MAN:  l'm {item.index}") for item in items]
 
 
 class UpperPostProcessor:
@@ -133,18 +133,46 @@ def cleanit_config(tmp_path: typing.Any) -> str:
     return str(path)
 
 
-def test_cleanit_is_the_default_post_processor(media_dir: typing.Any) -> None:
+def test_the_default_cleanit_rules_correct_only_the_ocr_errors(media_dir: typing.Any) -> None:
     result = rip('--engine', 'speaker', str(media_dir))
 
     assert result.exit_code == 0, result.output
-    assert read_texts(media_dir) == ['Hello 0', 'Hello 1', 'Hello 2']
+    assert read_texts(media_dir) == ["MAN:  I'm 0", "MAN:  I'm 1", "MAN:  I'm 2"]
+
+
+def test_the_default_tag_of_cleanit_also_cleans_the_text(media_dir: typing.Any) -> None:
+    result = rip('--engine', 'speaker', '--cleanit-tag', 'default', str(media_dir))
+
+    assert result.exit_code == 0, result.output
+    assert read_texts(media_dir) == ["I'm 0", "I'm 1", "I'm 2"]
+
+
+@pytest.mark.parametrize(
+    'text',
+    [
+        '[DOOR OPENS]',
+        '(SIGHS) Hello.',
+        '♪ La la la ♪',
+        '-Hi.\n-Hello.',
+        '- Hello.',
+        '...',
+        'But--',
+        'Subtitles by www.OpenSubtitles.org',
+    ],
+)
+def test_the_default_cleanit_rules_keep_the_entry(text: str) -> None:
+    cue, track = types.SimpleNamespace(text=text), types.SimpleNamespace(language=Language('eng'))
+
+    CleanitPostProcessor().process([cue], track)
+
+    assert cue.text == text
 
 
 def test_no_post_process_keeps_the_text_of_the_engines(media_dir: typing.Any) -> None:
     result = rip('--engine', 'speaker', '--no-post-processor', str(media_dir))
 
     assert result.exit_code == 0, result.output
-    assert read_texts(media_dir) == ['MAN:  Hello 0', 'MAN:  Hello 1', 'MAN:  Hello 2']
+    assert read_texts(media_dir) == ["MAN:  l'm 0", "MAN:  l'm 1", "MAN:  l'm 2"]
 
 
 def test_the_post_processors_run_in_the_given_order(media_dir: typing.Any) -> None:
@@ -246,6 +274,31 @@ def test_a_cleanit_config_that_is_not_a_file_is_rejected(media_dir: typing.Any, 
 
     assert result.exit_code == 2
     assert 'Invalid cleanit configuration' in result.output
+
+
+@pytest.mark.parametrize(
+    'content, reason',
+    [
+        ('rules:\n  bad:\n    tags: ocr\n    patterns: "("\n', 'in the rule bad'),
+        ('rules:\n  bad:\n    tags: ocr\n    patterns: a\n    nope: 1\n', 'nope'),
+        ('rules: [', 'rules.yml'),
+        ('- a list\n', 'rules.yml'),
+    ],
+    ids=['pattern', 'unknown key', 'yaml', 'not a mapping'],
+)
+def test_a_wrong_cleanit_config_is_a_usage_error(
+    content: str, reason: str, media_dir: typing.Any, tmp_path: typing.Any
+) -> None:
+    config = tmp_path / 'rules.yml'
+    config.write_text(content, encoding='utf-8')
+
+    result = rip('--engine', 'plugin', '--cleanit-config', str(config), str(media_dir))
+
+    assert result.exit_code == 2, result.output
+    assert 'Invalid cleanit configuration' in result.output
+    assert reason in result.output
+    # the reason only, not the full schema
+    assert 'Failed validating' not in result.output
 
 
 def test_a_cleanit_tag_with_no_rule_is_rejected(media_dir: typing.Any) -> None:

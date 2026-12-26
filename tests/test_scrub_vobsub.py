@@ -1,9 +1,19 @@
+import re
+
 import numpy as np
 import pytest
 
 from pgsrip.formats.scrub import Redaction, ScrubError, to_runs
 from pgsrip.formats.scrub_vobsub import encode_field, scrub_vobsub
-from pgsrip.formats.vobsub import FIRST_SUBSTREAM_ID, decode_rle_image, read_idx, read_items, spu_packets
+from pgsrip.formats.vobsub import (
+    FIRST_SUBSTREAM_ID,
+    decode_rle_image,
+    read_control,
+    read_idx,
+    read_items,
+    read_spu,
+    spu_packets,
+)
 
 from .fabricate import VobSubPicture, VobSubTrack, vobsub_pair, vobsub_spu
 
@@ -22,6 +32,10 @@ def track(*pictures: VobSubPicture, language: str = 'en', index: int = 0) -> Vob
 
 def places(items):
     return [(i.start, i.end, i.x_offset, i.y_offset) for i in items]
+
+
+def spu_sizes(idx, sub):
+    return [len(read_spu(sub, position, FIRST_SUBSTREAM_ID)) for _, position in read_idx(idx, NAME).tracks[0].entries]
 
 
 def ink(items):
@@ -112,6 +126,72 @@ def test_scrub_keeps_a_subtitle_after_the_end_of_the_sub_file():
 
     assert len(read_idx(new_idx, NAME).tracks[0].entries) == 2
     assert str(stats).startswith('2/2 subtitles, 1/2 images redacted')
+
+
+@pytest.mark.parametrize('redaction', list(Redaction))
+@pytest.mark.parametrize('swapped', [False, True], ids=['last timestamp', 'first timestamp'])
+def test_scrub_keeps_a_subtitle_cut_inside_a_packet(swapped, redaction):
+    idx, sub = vobsub_pair([track(noise(1000), noise(4000, seed=1))])
+    sub = sub[: len(sub) - 1000]
+    if swapped:
+        first, second = re.findall(rb'filepos: \w+', idx)
+        idx = idx.replace(first, b'first').replace(second, first).replace(b'first', second)
+
+    new_idx, new_sub, _ = scrub_vobsub(idx, sub, 0, NAME, redaction)
+
+    assert spu_sizes(new_idx, new_sub) == spu_sizes(idx, sub)
+    assert places(read_items(new_idx, new_sub, 0, NAME)) == places(read_items(idx, sub, 0, NAME))
+
+
+@pytest.mark.parametrize('redaction', [Redaction.ALL, Redaction.SYNTHETIC])
+@pytest.mark.parametrize(
+    'damage',
+    [
+        # the control position is the start of the image
+        pytest.param({2: b'\x00\x04'}, id='control position'),
+        # also a command 0x07, with a size of 1024 bytes of the image
+        pytest.param({2: b'\x00\x04', 8: b'\x07\x04\x00\xff'}, id='skipped command'),
+    ],
+)
+def test_scrub_removes_the_image_of_a_damaged_spu(damage, redaction):
+    idx, sub = vobsub_pair([track(noise(1000))])
+    payload = spu_packets(sub, 0, FIRST_SUBSTREAM_ID)[0].payload
+    image = sub[payload + 12 : payload + 1500]
+    damaged = bytearray(sub)
+    for position, value in damage.items():
+        damaged[payload + position : payload + position + len(value)] = value
+
+    new_idx, new_sub, _ = scrub_vobsub(idx, bytes(damaged), 0, NAME, redaction)
+
+    assert not any(image[i : i + 8] in new_sub for i in range(len(image) - 8))
+    # the parser finds the same damage
+    before, after = (read_spu(data, 0, FIRST_SUBSTREAM_ID) for data in (bytes(damaged), new_sub))
+    assert read_control(after) == read_control(before)
+
+
+def test_scrub_removes_the_image_that_a_wrong_packet_header_covers():
+    idx, sub = vobsub_pair([track(noise(1000))])
+    packet = spu_packets(sub, 0, FIRST_SUBSTREAM_ID)[0]
+    image = sub[packet.payload + 20 : packet.payload + 200]
+    damaged = bytearray(sub)
+    # the header data ends 200 bytes later. The packet is valid only when the substream id is there.
+    damaged[packet.pes + 8] += 200
+    damaged[packet.payload + 199] = FIRST_SUBSTREAM_ID
+
+    _, new_sub, _ = scrub_vobsub(idx, bytes(damaged), 0, NAME)
+
+    assert not any(image[i : i + 8] in new_sub for i in range(len(image) - 8))
+
+
+@pytest.mark.parametrize('size', [0, 1, 2, 3])
+def test_scrub_keeps_a_wrong_spu_size(size):
+    idx, sub = vobsub_pair([track(noise(1000), noise(4000, seed=1))])
+    payload = spu_packets(sub, 0, FIRST_SUBSTREAM_ID)[0].payload
+    sub = sub[:payload] + size.to_bytes(2, 'big') + sub[payload + 2 :]
+
+    new_idx, new_sub, _ = scrub_vobsub(idx, sub, 0, NAME)
+
+    assert spu_sizes(new_idx, new_sub) == spu_sizes(idx, sub)
 
 
 def test_scrub_of_a_missing_track_is_an_error():

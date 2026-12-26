@@ -181,11 +181,22 @@
   expected:
     movie.en.srt: [['00:00:01,000', '00:00:03,000', 'English']]
 
-- name: cleanit strips a speaker label and drops a spam line entirely
+- name: the subtitles are ripped as they are, and only an OCR error is corrected
+  media:
+    name: movie.mkv
+    tracks:
+      - {language: en, cues: 2, texts: ["MAN: l'm here", 'Subtitles by www.example.com']}
+  expected:
+    movie.en.srt:
+      - ['00:00:01,000', '00:00:03,000', "MAN: I'm here"]
+      - ['00:00:04,000', '00:00:06,000', 'Subtitles by www.example.com']
+
+- name: the default tag of cleanit strips a speaker label and drops a spam line entirely
   media:
     name: movie.mkv
     tracks:
       - {language: en, cues: 2, texts: ['MAN:  Hello', 'Subtitles by www.example.com']}
+  args: ['--cleanit-tag', 'default']
   expected:
     movie.en.srt: [['00:00:01,000', '00:00:03,000', 'Hello']]
 

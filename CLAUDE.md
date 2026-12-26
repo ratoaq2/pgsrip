@@ -4,7 +4,7 @@ CLI + library: extracts PGS/SUP subtitles (`.mkv`/`.mks`/`.sup`) and OCRs them i
 
 ## Commands
 
-`uv` only (not poetry or pip). Python 3.11 to 3.14.
+`uv` only (not poetry or pip). Python 3.11 to 3.15.
 
 ```
 uv sync

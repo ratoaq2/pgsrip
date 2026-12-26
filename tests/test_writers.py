@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from pgsrip.api import pending_writers
+from pgsrip.api import pending_writers, write_file
 from pgsrip.cue import Cue
 from pgsrip.media import Media, Subtitle
 from pgsrip.options import Options
@@ -38,6 +38,26 @@ def test_the_srt_writer_sorts_the_cues_and_leaves_out_a_cue_with_no_text(tmp_pat
 
     expected = '1\n00:00:01,000 --> 00:00:03,000\nLine one\nLine two\n\n2\n00:00:04,000 --> 00:00:06,000\nCafé\n\n'
     assert path.read_bytes() == expected.replace('\n', os.linesep).encode('utf-8')
+
+
+def test_the_temporary_file_has_a_short_name_and_the_same_extension(tmp_path: typing.Any) -> None:
+    # a file name has 255 characters at most, and a writer can use the extension
+    paths = []
+
+    class RecordingWriter(FakeWriter):
+        def write(self, path: str, cues: list[Cue], track: Track, encoding: str | None) -> None:
+            paths.append(path)
+            super().write(path, cues, track, encoding)
+
+    path = tmp_path / f'{"m" * 100}.fake'
+
+    write_file(RecordingWriter(), str(path), [cue(0, 1000, 3000, 'Hello')], typing.cast(Track, None), None)
+
+    ((directory, name),) = [os.path.split(p) for p in paths]
+    assert directory == str(tmp_path)
+    assert len(name) < 50
+    assert name.endswith('.fake')
+    assert list(tmp_path.iterdir()) == [path]
 
 
 @pytest.fixture

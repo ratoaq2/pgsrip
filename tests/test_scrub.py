@@ -23,10 +23,14 @@ def segment(segment_type, data, pts=0):
     )
 
 
-def pcs(width=1920, height=1080, number=0, state=0x80, palette_id=0):
+def pcs(width=1920, height=1080, number=0, state=0x80, palette_id=0, objects=()):
+    """A composition that shows objects: the (object id, x, y) of each one."""
     data = width.to_bytes(2, 'big') + height.to_bytes(2, 'big') + b'\x10' + number.to_bytes(2, 'big')
+    data += bytes([state, 0, palette_id, len(objects)])
+    for object_id, x, y in objects:
+        data += object_id.to_bytes(2, 'big') + b'\x00\x00' + x.to_bytes(2, 'big') + y.to_bytes(2, 'big')
 
-    return data + bytes([state, 0, palette_id, 0])
+    return data
 
 
 def wds(x=100, y=900, width=WIDTH, height=HEIGHT):
@@ -39,8 +43,8 @@ def pds(palettes=PALETTES, palette_id=0):
     return bytes([palette_id, 0]) + b''.join(bytes(palette) for palette in palettes)
 
 
-def ods(image_data, width=WIDTH, height=HEIGHT, sequence_type=0xC0):
-    data = b'\x00\x00\x00' + bytes([sequence_type]) + (len(image_data) + 4).to_bytes(3, 'big')
+def ods(image_data, width=WIDTH, height=HEIGHT, sequence_type=0xC0, object_id=0):
+    data = object_id.to_bytes(2, 'big') + b'\x00' + bytes([sequence_type]) + (len(image_data) + 4).to_bytes(3, 'big')
 
     return data + width.to_bytes(2, 'big') + height.to_bytes(2, 'big') + image_data
 
@@ -182,6 +186,74 @@ def test_scrub_keeps_a_corrupted_object_header(name):
     with pytest.raises(ValueError):
         _ = corrupted.sequence_type
     assert corrupted.data == b'\x00\x00\x00\x01'
+
+
+@pytest.mark.parametrize('redaction', [Redaction.ALL, Redaction.SYNTHETIC])
+@pytest.mark.parametrize('size', range(4))
+def test_scrub_keeps_an_object_segment_cut_before_its_sequence_type(size, redaction, name):
+    data = b''.join(
+        [
+            segment(SegmentType.PCS, pcs()),
+            segment(SegmentType.PDS, pds()),
+            segment(SegmentType.ODS, ods(text_image_data())[:size]),
+            segment(SegmentType.END, b''),
+        ]
+    )
+
+    scrubbed, _ = scrub_data(data, name, redaction)
+
+    assert scrubbed == data
+
+
+@pytest.mark.parametrize('redaction', [Redaction.ALL, Redaction.SYNTHETIC])
+def test_scrub_keeps_an_object_with_a_corrupted_height(redaction, name):
+    data = b''.join(
+        [
+            segment(SegmentType.PCS, pcs()),
+            segment(SegmentType.PDS, pds()),
+            segment(SegmentType.ODS, ods(text_image_data(), width=1920, height=0xFFFF)),
+            segment(SegmentType.END, b''),
+        ]
+    )
+
+    scrubbed, _ = scrub_data(data, name, redaction)
+
+    (corrupted,) = decode(scrubbed, name)[0].ods_segments
+    assert (corrupted.width, corrupted.height) == (1920, 0xFFFF)
+    # no pixel of the original image
+    (image,) = images(decode(scrubbed, name))
+    assert image.min() == 255
+
+
+@pytest.mark.parametrize('redaction', [Redaction.ALL, Redaction.SYNTHETIC])
+@pytest.mark.parametrize(
+    'segment_type, wrong_type',
+    [
+        # a wrong size: the segment also has the bytes of the object after it
+        (SegmentType.PCS, None),
+        (SegmentType.WDS, None),
+        (SegmentType.PDS, None),
+        (SegmentType.END, None),
+        # a wrong type: the object is read as another segment
+        (SegmentType.ODS, SegmentType.PCS),
+        (SegmentType.ODS, SegmentType.WDS),
+        (SegmentType.ODS, SegmentType.PDS),
+    ],
+)
+def test_scrub_removes_an_image_that_is_not_in_an_object_segment(segment_type, wrong_type, redaction, name):
+    image = np.random.default_rng(0).integers(1, 256, size=4000, dtype=np.uint8).tobytes()
+    types = {SegmentType.PCS: pcs(), SegmentType.WDS: wds(), SegmentType.PDS: pds(), SegmentType.END: b''}
+    data = b''
+    if wrong_type is None:
+        data = segment(segment_type, types[segment_type] + segment(SegmentType.ODS, ods(image)))
+    else:
+        data = segment(wrong_type, ods(image))
+    data = segment(SegmentType.PCS, pcs()) + data + segment(SegmentType.END, b'')
+
+    scrubbed, _ = scrub_data(data, name, redaction)
+
+    # the first bytes can stay: they have the place of the values that pgsrip reads
+    assert not any(image[i : i + 8] in scrubbed for i in range(300, len(image) - 8))
 
 
 def test_scrub_keeps_an_object_split_over_two_segments(name):

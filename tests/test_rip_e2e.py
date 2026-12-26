@@ -361,6 +361,28 @@ def test_a_second_writer_writes_its_missing_file_and_the_existing_srt_does_not_c
     assert (media_dir / 'movie.en.fake').read_text(encoding='utf-8') == 'One\nTwo\nThree'
 
 
+@pytest.mark.parametrize('existing', [{}, {'movie.en.srt': 'old srt'}], ids=['no file', 'existing file'])
+def test_a_failed_write_leaves_no_partial_file(
+    existing: dict[str, str],
+    fabricate_media: typing.Callable[[dict[str, typing.Any]], typing.Any],
+    fake_ocr: FakeTesseract,
+) -> None:
+    """The next run skips a track with a subtitle file: a partial file is never completed."""
+    # cp1252 has no `ł`: the write fails at the second cue
+    scenario = {
+        'media': {'name': 'movie.mkv', 'tracks': [{'language': 'en', 'texts': ['One', 'Paweł', 'Three']}]},
+        'existing': existing,
+    }
+    media_dir = fabricate_media(scenario)
+
+    result = CliRunner().invoke(pgsrip, ['rip', '--force', '--encoding', 'cp1252', str(media_dir)])
+
+    assert result.exit_code == 1
+    assert 'UnicodeEncodeError' in result.output
+    files = {path.name: path.read_text(encoding='utf-8') for path in media_dir.iterdir() if path.suffix != '.mkv'}
+    assert files == existing
+
+
 def test_an_unknown_format_is_a_usage_error(
     fabricate_media: typing.Callable[[dict[str, typing.Any]], typing.Any], fake_ocr: FakeTesseract
 ) -> None:

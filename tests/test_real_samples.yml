@@ -1,4 +1,6 @@
-# Public samples of the FFmpeg project. The MD5 is from the md5sum file of samples.ffmpeg.org when it has one.
+# Public samples of the FFmpeg project, SubtitleEdit, subtile, and BDSupReader. The URLs of GitHub have a commit hash.
+# The MD5 is from the md5sum file of samples.ffmpeg.org when it has one. A file with a `text` is not downloaded: it is
+# the idx for a sample that has only a .sub.
 # The summary of each track comes from a decode that was compared with the ffmpeg decoder. See docs/real-samples.md.
 files:
   vobsub.idx: {url: 'https://fate-suite.ffmpeg.org/sub/vobsub.idx', md5: 55c3f12574398bc6bc2d789b1fb888e8}
@@ -20,6 +22,86 @@ files:
   supsample.mkv: {url: 'https://samples.ffmpeg.org/sub/PGS/supsample.mkv', md5: 54013ae731e875135c15127b94f69ad5}
   dragon_tattoo.mkv:
     {url: 'https://samples.ffmpeg.org/sub/PGS/Girl_With_The_Dragon_Tattoo_2%3A23%3A56.mkv', md5: 10f7a3b25fabe2f3860a25827f83aa44}
+  sample_MKV_VobSub_PGS.mkv:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_MKV_VobSub_PGS.mkv
+    md5: '272814eb0d9d439d615ed3772aa7c2dc'
+  sample_MKV_ffmpeg_VobSub_no_duration.mkv:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_MKV_ffmpeg_VobSub_no_duration.mkv
+    md5: '8f38cbaa52887818dc05602c35333727'
+  sample_VodSub_nonStandardLength.idx:
+    text: |
+      palette: 000000, ffffff, 808080, 404040, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff
+      id: ja, index: 0
+      timestamp: 00:34:15:219, filepos: 000000000
+      timestamp: 00:34:15:553, filepos: 0000017ff
+  sample_VodSub_nonStandardLength.sub:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_VodSub_nonStandardLength.sub
+    md5: '815adbf1a4a62f320c1ff78ed9a3a567'
+  sample_VodSub_stuffingBytes.idx:
+    text: |
+      palette: 000000, ffffff, 808080, 404040, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff
+      id: ja, index: 0
+      timestamp: 00:34:15:219, filepos: 000000000
+  sample_VodSub_stuffingBytes.sub:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_VodSub_stuffingBytes.sub
+    md5: '514f4b5bdb70a5713a45c7fe6a1daad4'
+  sample_VodSub_windowStuffingWithoutPaddingStream.idx:
+    text: |
+      palette: 000000, ffffff, 808080, 404040, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff, ffffff
+      id: ja, index: 0
+      timestamp: 00:00:05:130, filepos: 000000000
+      timestamp: 00:00:05:463, filepos: 000002000
+  sample_VodSub_windowStuffingWithoutPaddingStream.sub:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_VodSub_windowStuffingWithoutPaddingStream.sub
+    md5: '2cea1ccf30c696982b5d1fdbe2a9a346'
+  sample_vob_dvd_captions.vob:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_vob_dvd_captions.vob
+    md5: '40846fda5b76953b4bd8c4dab3ecc3d3'
+  sample_vob_dvd_captions_one_pts.vob:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_vob_dvd_captions_one_pts.vob
+    md5: '158391a040eb9518e738c48c287ee50f'
+  example.idx:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/example.idx
+    md5: '3c07816a8ca16dbae72941aee6a7dc36'
+  example.sub:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/example.sub
+    md5: '746d68755aa9152a4e230aa18a6e656c'
+  tiny.idx:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/tiny.idx
+    md5: 'ac6d2730c4f3bfecbc73e157fa787797'
+  tiny.sub:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/tiny.sub
+    md5: 'c02620ed65211778aceadb47a98602ee'
+  tiny-split.idx:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/tiny-split.idx
+    md5: 'ac6d2730c4f3bfecbc73e157fa787797'
+  tiny-split.sub:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/tiny-split.sub
+    md5: '37e102ff0a4a8339453f60bbda7d366d'
+  sample_BDSUP_multi_image.sup:
+    url: https://raw.githubusercontent.com/SubtitleEdit/subtitleedit/58b1267ddac31b0d5eec3933e19a0826ff95dd87/tests/libse/Files/sample_BDSUP_multi_image.sup
+    md5: 'e1e277f164c0c22b617a6c7dcb88041c'
+  only_one.sup:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/only_one.sup
+    md5: '302276158a815f8975139376ea22cf03'
+  sequence_without_ods.sup:
+    url: https://raw.githubusercontent.com/gwen-lg/subtile/4034448d344f2bbe4c5c07b71eb20d2740d5a5ae/fixtures/sequence_without_ods.sup
+    md5: '84f9e94eb229967343cc364f2fcfce06'
+  bdsupreader-01.sup:
+    url: https://raw.githubusercontent.com/Sec-ant/BDSupReader/c4895be8345d2857ef8f4dc3c79c4b03b9ef7241/dataset/test_01.sup
+    md5: '31297c0614a21d014b5e63dde483ddcb'
+  bdsupreader-02.sup:
+    url: https://raw.githubusercontent.com/Sec-ant/BDSupReader/c4895be8345d2857ef8f4dc3c79c4b03b9ef7241/dataset/test_02.sup
+    md5: 'bed780c9c792acc0e8e46df606cafe7a'
+  bdsupreader-03.sup:
+    url: https://raw.githubusercontent.com/Sec-ant/BDSupReader/c4895be8345d2857ef8f4dc3c79c4b03b9ef7241/dataset/test_03.sup
+    md5: '6cbabac81b692ac0fb73ae459f7ca277'
+  bdsupreader-04.sup:
+    url: https://raw.githubusercontent.com/Sec-ant/BDSupReader/c4895be8345d2857ef8f4dc3c79c4b03b9ef7241/dataset/test_04.sup
+    md5: '31d00519227a78836a3b271ea02b303d'
+  bdsupreader-09.sup:
+    url: https://raw.githubusercontent.com/Sec-ant/BDSupReader/c4895be8345d2857ef8f4dc3c79c4b03b9ef7241/dataset/test_09.sup
+    md5: '28e6eb539580bab3e3560a636f933b98'
 scenarios:
   - files:
     - vobsub.idx
@@ -263,3 +345,201 @@ scenarios:
       last: null
       times: e3b0c44298fc1c14
       images: e3b0c44298fc1c14
+  - files:
+    - sample_MKV_VobSub_PGS.mkv
+    tracks:
+    - id: 1
+      language: und
+      format: vobsub
+      items: 2
+      first: 00:00:01,000 --> 00:00:02,980 ink 94x24 at 313,524
+      last: 00:00:03,024 --> 00:00:05,004 ink 96x25 at 312,523
+      times: e91e33a668669985
+      images: 22837f66c5a1022d
+    - id: 2
+      language: und
+      format: pgs
+      items: 2
+      first: 00:00:00,955 --> 00:00:02,955 ink 74x19 at 388,425
+      last: 00:00:02,979 --> 00:00:04,979 ink 75x19 at 388,425
+      times: fd9b87c4ad5924f1
+      images: f551715d2f111da0
+  - files:
+    - sample_MKV_ffmpeg_VobSub_no_duration.mkv
+    tracks:
+    - id: 0
+      language: und
+      format: vobsub
+      items: 5
+      first: 00:00:00,000 --> 00:00:01,999 ink 305x46 at 207,405
+      last: 00:00:12,000 --> 00:00:22,000 ink 251x32 at 235,409
+      times: ef18b914f55d3b42
+      images: 10fb1fc789421806
+  - files:
+    - sample_VodSub_nonStandardLength.idx
+    - sample_VodSub_nonStandardLength.sub
+    tracks:
+    - id: 0
+      language: ja
+      format: vobsub
+      items: 2
+      first: 00:34:15,219 --> 00:34:15,549 ink 843x53 at 537,946
+      last: 00:34:15,553 --> 00:34:15,883 ink 843x53 at 537,946
+      times: b6c782282cb69e2d
+      images: 5f35bb19bf51b5ec
+  - files:
+    - sample_VodSub_stuffingBytes.idx
+    - sample_VodSub_stuffingBytes.sub
+    tracks:
+    - id: 0
+      language: ja
+      format: vobsub
+      items: 1
+      first: 00:34:15,219 --> 00:34:15,549 ink 843x53 at 537,946
+      last: 00:34:15,219 --> 00:34:15,549 ink 843x53 at 537,946
+      times: 33b0f022168deb55
+      images: ed3905f6abd10190
+  - files:
+    - sample_VodSub_windowStuffingWithoutPaddingStream.idx
+    - sample_VodSub_windowStuffingWithoutPaddingStream.sub
+    tracks:
+    - id: 0
+      language: ja
+      format: vobsub
+      items: 2
+      first: 00:00:05,130 --> 00:00:05,460 ink 898x120 at 525,878
+      last: 00:00:05,463 --> 00:00:05,793 ink 898x120 at 525,878
+      times: bf40bb5da5fa20db
+      images: c52ee34a2bc0dba5
+  - files:
+    - sample_vob_dvd_captions.vob
+    error: 'unsupported extension, expected one of .idx, .mks, .mkv, .sup'
+  - files:
+    - sample_vob_dvd_captions_one_pts.vob
+    error: 'unsupported extension, expected one of .idx, .mks, .mkv, .sup'
+  - files:
+    - example.idx
+    - example.sub
+    tracks:
+    - id: 0
+      language: de
+      format: vobsub
+      items: 2
+      first: 00:00:49,466 --> 00:00:51,173 ink 416x44 at 752,918
+      last: 00:00:52,636 --> 00:00:55,970 ink 915x45 at 503,917
+      times: 18f4edefd217a4ef
+      images: 05b33779b22498d4
+  - files:
+    - tiny.idx
+    - tiny.sub
+    # the blank lines need more bytes than the small image has: the decode reads the control bytes as pixels
+    scrubbed_ink: 1
+    tracks:
+    - id: 0
+      language: en
+      format: vobsub
+      items: 1
+      first: 00:00:01,000 --> 00:00:02,980 ink 5x13 at 356,443
+      last: 00:00:01,000 --> 00:00:02,980 ink 5x13 at 356,443
+      times: 7c6b41d4652a8275
+      images: 8cd9c5542ecfaf7b
+  - files:
+    - tiny-split.idx
+    - tiny-split.sub
+    tracks:
+    - id: 0
+      language: en
+      format: vobsub
+      items: 0
+      first: null
+      last: null
+      times: e3b0c44298fc1c14
+      images: e3b0c44298fc1c14
+  - files:
+    - sample_BDSUP_multi_image.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 0
+      first: null
+      last: null
+      times: e3b0c44298fc1c14
+      images: e3b0c44298fc1c14
+  - files:
+    - only_one.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 1
+      first: 00:00:00,500 --> 00:00:01,500 ink 75x18 at 986,790
+      last: 00:00:00,500 --> 00:00:01,500 ink 75x18 at 986,790
+      times: f17c89f73122d927
+      images: 868def56a1b77001
+  - files:
+    - sequence_without_ods.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 8
+      first: 00:00:04,209 --> 00:00:07,421 ink 919x52 at 499,917
+      last: 00:08:30,715 --> 00:08:36,513 ink 881x128 at 520,844
+      times: bba8b988996fa661
+      images: f7f2018fe0e028c8
+  - files:
+    - bdsupreader-01.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 1468
+      first: 00:00:53,345 --> 00:00:56,974 ink 1062x56 at 430,952
+      last: 01:46:11,240 --> 01:46:15,995 ink 139x754 at 1629,146
+      times: c983aaff3a84fb5e
+      images: c386aa4c1db65db3
+  - files:
+    - bdsupreader-02.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 1030
+      first: 00:00:02,002 --> 00:00:10,010 ink 320x92 at 788,548
+      last: 00:58:59,068 --> 00:59:05,275 ink 244x37 at 522,603
+      times: 71b9d3d2000bbb9e
+      images: d92e3d4fa6e29857
+  - files:
+    - bdsupreader-03.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 1144
+      first: 00:00:34,907 --> 00:00:39,161 ink 1171x133 at 438,680
+      last: 01:51:54,538 --> 01:51:58,167 ink 609x69 at 719,746
+      times: f26636a6fa795b0b
+      images: 846fffa042fc1f20
+  - files:
+    - bdsupreader-04.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 864
+      first: 00:00:00,041 --> 00:00:03,378 ink 1447x162 at 237,30
+      last: 00:23:59,146 --> 00:23:59,187 ink 708x144 at 607,29
+      times: 68cbb96ba374abd2
+      images: f938ca50fe405435
+  - files:
+    - bdsupreader-09.sup
+    tracks:
+    - id: 0
+      language: und
+      format: pgs
+      items: 1119
+      first: 00:00:44,085 --> 00:00:47,547 ink 469x87 at 5,8
+      last: 01:23:02,602 --> 01:23:05,271 ink 568x38 at 6,8
+      times: 998c5c3143dcfbac
+      images: 9ae70a44e8d85e0b

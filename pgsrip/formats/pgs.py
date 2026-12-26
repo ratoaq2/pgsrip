@@ -24,6 +24,8 @@ SIZE_FIELD_OFFSET = 11
 TICKS_PER_MS = 90
 #: the first object segment starts with: id (2), version (1), sequence (1), data length (3), width (2), height (2)
 OBJECT_HEADER_SIZE = 11
+#: the most blank rows between 2 objects of an image, in pixels
+MAX_OBJECT_GAP = 40
 
 
 def to_int(b: bytes) -> int | None:
@@ -116,6 +118,10 @@ def read_display_sets(data: bytes, name: str) -> typing.Iterator[DisplaySet]:
             index += 1
 
 
+#: the entries of each palette, by palette id
+Palettes = dict[int, list[PaletteEntry]]
+
+
 class PgsImage(typing.NamedTuple):
     """The RLE data of a subtitle image, and its palette."""
 
@@ -124,6 +130,58 @@ class PgsImage(typing.NamedTuple):
 
     def decode(self) -> npt.NDArray[np.uint8]:
         return decode_rle_image(self.rle_data, self.palette)
+
+
+class PlacedObject(typing.NamedTuple):
+    """The RLE data of an object, and its position on the screen."""
+
+    rle_data: bytes
+    left: int
+    top: int
+
+
+class ComposedImage(typing.NamedTuple):
+    """The objects that a display set shows at the same time, from top to bottom."""
+
+    objects: list[PlacedObject]
+    palette: list[PaletteEntry]
+    screen_width: int
+    screen_height: int
+
+    @property
+    def left(self) -> int:
+        return min(obj.left for obj in self.objects)
+
+    @property
+    def top(self) -> int:
+        return self.objects[0].top
+
+    def decode(self) -> npt.NDArray[np.uint8]:
+        """One image with all the objects. A large gap between 2 objects is cut to MAX_OBJECT_GAP rows.
+
+        A tall image makes all the tesseract images of the track larger: the gap between their items grows with
+        the tallest item.
+        """
+        # corrupted object: the part outside the screen can be larger than tesseract can read
+        bitmaps = [
+            decode_rle_image(obj.rle_data, self.palette)[: self.screen_height - obj.top, : self.screen_width - obj.left]
+            for obj in self.objects
+        ]
+        width = max(obj.left + bitmap.shape[1] for obj, bitmap in zip(self.objects, bitmaps, strict=True)) - self.left
+        max_height = sum(bitmap.shape[0] + MAX_OBJECT_GAP for bitmap in bitmaps)
+        image = np.full((max_height, width), 255, dtype=np.uint8)
+        # the screen row of the first image row. It moves down when a gap is cut.
+        origin = self.top
+        bottom = 0
+        for obj, bitmap in zip(self.objects, bitmaps, strict=True):
+            origin = max(origin, obj.top - bottom - MAX_OBJECT_GAP)
+            row, column = obj.top - origin, obj.left - self.left
+            area = image[row : row + bitmap.shape[0], column : column + bitmap.shape[1]]
+            # the ink of 2 objects that overlap stays
+            np.minimum(area, bitmap, out=area)
+            bottom = max(bottom, row + bitmap.shape[0])
+
+        return image[:bottom]
 
 
 def decode_rle_image(data: bytes, palette: list[PaletteEntry]) -> npt.NDArray[np.uint8]:
@@ -143,6 +201,8 @@ def decode_rle_image(data: bytes, palette: list[PaletteEntry]) -> npt.NDArray[np
         total += length
         i += count
 
+    # corrupted image: no pixel before the first end of line
+    cols = max(cols, 1)
     rows = (total + cols - 1) // cols
     # corrupted image: pad the missing pixels with palette 0
     lengths.append(cols * rows - total)
@@ -154,8 +214,8 @@ def decode_rle_image(data: bytes, palette: list[PaletteEntry]) -> npt.NDArray[np
 
 
 def pixel_color(entry: PaletteEntry) -> int:
-    """Black ink for a bright palette entry, else white."""
-    return 0 if entry.y >= MIN_INK_LUMINANCE else 255
+    """Black ink for a visible and bright palette entry, else white."""
+    return 0 if entry.alpha and entry.y >= MIN_INK_LUMINANCE else 255
 
 
 def decode_rle_position(data: bytes, i: int) -> tuple[int, int, int]:
@@ -278,7 +338,27 @@ class PresentationCompositionSegment(Segment):
 
     @property
     def object_count(self) -> int:
-        return self.data[10]
+        return safe_get(self.data, 10)
+
+    @property
+    def positions(self) -> dict[int, tuple[int, int]]:
+        """The (left, top) position of each object that the composition shows on the screen, by object id."""
+        positions = {}
+        width, height = self.width or 0, self.height or 0
+        i = 11
+        for _ in range(self.object_count):
+            composition = self.data[i : i + 8]
+            if len(composition) < 8:
+                break
+            object_id = int.from_bytes(composition[0:2], 'big')
+            left, top = int.from_bytes(composition[4:6], 'big'), int.from_bytes(composition[6:8], 'big')
+            # corrupted position: ignore an object outside the screen
+            if left < width and top < height:
+                positions[object_id] = left, top
+            # the crop flag: the crop area comes after the position
+            i += 16 if composition[3] & 0x80 else 8
+
+        return positions
 
     def attributes(self) -> dict[str, str]:
         return {
@@ -431,11 +511,25 @@ class DisplaySet:
 
     @property
     def pds_segments(self) -> list[PaletteDefinitionSegment]:
-        return [s for s in self.segments if isinstance(s, PaletteDefinitionSegment)]
+        # corrupted segment: no data
+        return [s for s in self.segments if isinstance(s, PaletteDefinitionSegment) and s.data]
 
     @property
     def ods_segments(self) -> list[ObjectDefinitionSegment]:
         return [s for s in self.segments if isinstance(s, ObjectDefinitionSegment)]
+
+    def objects(self) -> dict[int | None, bytes]:
+        """The RLE data of each object, by object id. The data of a large object is in more than one segment."""
+        objects: dict[int | None, bytes] = {}
+        object_id = None
+        for ods in self.ods_segments:
+            # the next segments of an object can have a corrupted id
+            if not objects or ods.sequence_type in (ObjectSequenceType.FIRST, ObjectSequenceType.FIRST_AND_LAST):
+                object_id = ods.id
+                objects.setdefault(object_id, b'')
+            objects[object_id] += ods.image_data
+
+        return objects
 
     def is_start(self) -> bool:
         return self.pcs.is_start()
@@ -471,43 +565,84 @@ class DisplaySet:
         return f'<{self.__class__.__name__} [{self}]>'
 
 
-def first_image(display_sets: typing.Iterable[DisplaySet]) -> PgsImage | None:
-    """The image of the first display set that starts a subtitle."""
-    for ds in display_sets:
-        if not ds.is_start() and not ds.is_new_image():
+def visible_palette(display_sets: list[DisplaySet], object_ids: set[int], earlier: Palettes) -> list[PaletteEntry]:
+    """The palette of the objects of the item, with each entry at the time when it is the most visible.
+
+    A subtitle can fade in and out with palette updates. One palette for the whole item is not correct: in a
+    cross-fade, the palette also has the entries of the subtitle before it.
+    `earlier` has the palettes of the display sets before the item, in the same epoch.
+    An empty list when there is no palette.
+    """
+    first = display_sets[0]
+    own = {pds.palette_id: pds.entries for pds in first.pds_segments}
+    palettes = earlier | own
+    if not palettes:
+        return []
+
+    # the palette of the composition, else the last one
+    shown = [palettes.get(first.pcs.palette_id) or next(reversed((own or palettes).values()))]
+    for ds in display_sets[1:]:
+        palettes.update((pds.palette_id, pds.entries) for pds in ds.pds_segments)
+        # a clear has no object
+        if not ds.pcs.object_count or ds.pcs.palette_id not in palettes:
             continue
 
-        # the palette of the composition, else the last one. No palette: the item is dropped.
-        palettes = {pds.palette_id: pds.entries for pds in ds.pds_segments}
-        palette = palettes.get(ds.pcs.palette_id) or next(reversed(palettes.values()), [])
-        image_data = b''
-        for ods in ds.ods_segments:
-            image_data += ods.image_data
+        # a set that shows only other objects does not change the item. A corrupted PCS can give no object id.
+        shown_ids = ds.pcs.positions.keys()
+        if not object_ids or not shown_ids or shown_ids & object_ids:
+            shown.append(palettes[ds.pcs.palette_id])
 
-        return PgsImage(image_data, palette)
+    # an entry that is not in a palette update is transparent there, so max keeps its value from before the update.
+    # max gives the first value of an entry when its alpha does not change.
+    return [max(values, key=lambda entry: entry.alpha) for values in zip(*shown, strict=True)]
 
-    return None
+
+def first_image(display_sets: list[DisplaySet], palettes: Palettes) -> PgsImage | ComposedImage | None:
+    """The image of the first display set, or None when it does not start a subtitle."""
+    ds = display_sets[0]
+    if not ds.is_start() and not ds.is_new_image():
+        return None
+
+    # an object of an earlier display set is not in the image: the item before has its text
+    objects = ds.objects()
+    positions = {i: position for i, position in ds.pcs.positions.items() if i in objects}
+    palette = visible_palette(display_sets, set(positions), palettes)
+    if len(positions) > 1:
+        placed = [PlacedObject(objects[i], *position) for i, position in positions.items()]
+        placed.sort(key=lambda obj: obj.top)
+        return ComposedImage(placed, palette, ds.pcs.width or 0, ds.pcs.height or 0)
+
+    # the composition can be corrupted: then the image is the first object
+    object_id = next(iter(positions or objects), None)
+    return PgsImage(objects.get(object_id, b''), palette)
 
 
 def read_items(display_sets: typing.Iterable[DisplaySet], name: str) -> list[Item]:
     """Group the display sets into items. A corrupted item is fixed, or dropped."""
     groups: list[list[DisplaySet]] = []
+    # the palettes that each group can use from the display sets before it
+    earlier: list[Palettes] = []
+    palettes: Palettes = {}
     for ds in display_sets:
         error = ds.error()
         if error:
             logger.warning('%s Ignoring corrupted display set %d: %s', name, ds.index, error)
             continue
 
+        if ds.is_start():
+            palettes = {}
         if not groups or ds.is_start() or ds.is_new_image():
             groups.append([])
+            earlier.append(palettes)
         groups[-1].append(ds)
+        palettes = palettes | {pds.palette_id: pds.entries for pds in ds.pds_segments}
 
     starts = [start_time(group) for group in groups]
     items = []
     for index, group in enumerate(groups):
         next_start = starts[index + 1] if index + 1 < len(starts) else None
         replaced = index + 1 < len(groups) and groups[index + 1][0].is_new_image()
-        item = make_item(index, group, next_start, replaced, name)
+        item = make_item(index, group, earlier[index], next_start, replaced, name)
         if item is not None:
             items.append(item)
 
@@ -519,7 +654,7 @@ def start_time(display_sets: list[DisplaySet]) -> int | None:
 
 
 def make_item(
-    index: int, display_sets: list[DisplaySet], next_start: int | None, replaced: bool, name: str
+    index: int, display_sets: list[DisplaySet], palettes: Palettes, next_start: int | None, replaced: bool, name: str
 ) -> Item | None:
     """The item of a group of display sets. Fix a missing end time with the start of the next item.
 
@@ -531,10 +666,13 @@ def make_item(
     end = max((t for ds in display_sets if (t := ds.pcs.presentation_timestamp) is not None), default=None)
     if replaced and next_start is not None and all(ds.pcs.object_count > 0 for ds in display_sets[1:]):
         end = next_start
-    image = first_image(display_sets)
+    image = first_image(display_sets, palettes)
     windows = [w for ds in display_sets if (w := ds.wds) and w.window_count > 0]
     x_offset = min((x for w in windows if (x := w.x_offset) is not None), default=None)
     y_offset = min((y for w in windows if (y := w.y_offset) is not None), default=None)
+    if isinstance(image, ComposedImage):
+        # the image starts at its objects, not at the window
+        x_offset, y_offset = image.left, image.top
     label = f'{name} [{format_time(start)} --> {format_time(end)}]'
 
     errors = []
