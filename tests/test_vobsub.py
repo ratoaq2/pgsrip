@@ -147,6 +147,14 @@ def test_a_missing_stop_ends_at_the_next_start_or_drops_the_last_item(caplog):
     assert 'no valid end timestamp' in caplog.text
 
 
+def test_the_largest_stop_delay_is_no_end_time():
+    """ffmpeg writes it for a subtitle with no duration. The last item is not dropped."""
+    starts = (1000, 3000, 60_000)
+    result = items([VobSubTrack('en', 0, tuple(picture(start, stop_delay=0xFFFF) for start in starts))])
+
+    assert [(item.start, item.end) for item in result] == [(1000, 2999), (3000, 13_000), (60_000, 70_000)]
+
+
 def test_a_truncated_sub_drops_the_items_that_it_cuts(caplog):
     idx, sub = vobsub_pair([VobSubTrack('en', 0, (picture(1000), picture(5000)))])
 
