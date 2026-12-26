@@ -118,6 +118,10 @@ def read_display_sets(data: bytes, name: str) -> typing.Iterator[DisplaySet]:
             index += 1
 
 
+#: the entries of each palette, by palette id
+Palettes = dict[int, list[PaletteEntry]]
+
+
 class PgsImage(typing.NamedTuple):
     """The RLE data of a subtitle image, and its palette."""
 
@@ -561,20 +565,22 @@ class DisplaySet:
         return f'<{self.__class__.__name__} [{self}]>'
 
 
-def visible_palette(display_sets: list[DisplaySet], object_ids: set[int]) -> list[PaletteEntry]:
+def visible_palette(display_sets: list[DisplaySet], object_ids: set[int], earlier: Palettes) -> list[PaletteEntry]:
     """The palette of the objects of the item, with each entry at the time when it is the most visible.
 
     A subtitle can fade in and out with palette updates. One palette for the whole item is not correct: in a
     cross-fade, the palette also has the entries of the subtitle before it.
-    An empty list when the first display set has no palette.
+    `earlier` has the palettes of the display sets before the item, in the same epoch.
+    An empty list when there is no palette.
     """
     first = display_sets[0]
-    palettes = {pds.palette_id: pds.entries for pds in first.pds_segments}
+    own = {pds.palette_id: pds.entries for pds in first.pds_segments}
+    palettes = earlier | own
     if not palettes:
         return []
 
     # the palette of the composition, else the last one
-    shown = [palettes.get(first.pcs.palette_id) or next(reversed(palettes.values()))]
+    shown = [palettes.get(first.pcs.palette_id) or next(reversed((own or palettes).values()))]
     for ds in display_sets[1:]:
         palettes.update((pds.palette_id, pds.entries) for pds in ds.pds_segments)
         # a clear has no object
@@ -591,7 +597,7 @@ def visible_palette(display_sets: list[DisplaySet], object_ids: set[int]) -> lis
     return [max(values, key=lambda entry: entry.alpha) for values in zip(*shown, strict=True)]
 
 
-def first_image(display_sets: list[DisplaySet]) -> PgsImage | ComposedImage | None:
+def first_image(display_sets: list[DisplaySet], palettes: Palettes) -> PgsImage | ComposedImage | None:
     """The image of the first display set, or None when it does not start a subtitle."""
     ds = display_sets[0]
     if not ds.is_start() and not ds.is_new_image():
@@ -600,7 +606,7 @@ def first_image(display_sets: list[DisplaySet]) -> PgsImage | ComposedImage | No
     # an object of an earlier display set is not in the image: the item before has its text
     objects = ds.objects()
     positions = {i: position for i, position in ds.pcs.positions.items() if i in objects}
-    palette = visible_palette(display_sets, set(positions))
+    palette = visible_palette(display_sets, set(positions), palettes)
     if len(positions) > 1:
         placed = [PlacedObject(objects[i], *position) for i, position in positions.items()]
         placed.sort(key=lambda obj: obj.top)
@@ -614,22 +620,29 @@ def first_image(display_sets: list[DisplaySet]) -> PgsImage | ComposedImage | No
 def read_items(display_sets: typing.Iterable[DisplaySet], name: str) -> list[Item]:
     """Group the display sets into items. A corrupted item is fixed, or dropped."""
     groups: list[list[DisplaySet]] = []
+    # the palettes that each group can use from the display sets before it
+    earlier: list[Palettes] = []
+    palettes: Palettes = {}
     for ds in display_sets:
         error = ds.error()
         if error:
             logger.warning('%s Ignoring corrupted display set %d: %s', name, ds.index, error)
             continue
 
+        if ds.is_start():
+            palettes = {}
         if not groups or ds.is_start() or ds.is_new_image():
             groups.append([])
+            earlier.append(palettes)
         groups[-1].append(ds)
+        palettes = palettes | {pds.palette_id: pds.entries for pds in ds.pds_segments}
 
     starts = [start_time(group) for group in groups]
     items = []
     for index, group in enumerate(groups):
         next_start = starts[index + 1] if index + 1 < len(starts) else None
         replaced = index + 1 < len(groups) and groups[index + 1][0].is_new_image()
-        item = make_item(index, group, next_start, replaced, name)
+        item = make_item(index, group, earlier[index], next_start, replaced, name)
         if item is not None:
             items.append(item)
 
@@ -641,7 +654,7 @@ def start_time(display_sets: list[DisplaySet]) -> int | None:
 
 
 def make_item(
-    index: int, display_sets: list[DisplaySet], next_start: int | None, replaced: bool, name: str
+    index: int, display_sets: list[DisplaySet], palettes: Palettes, next_start: int | None, replaced: bool, name: str
 ) -> Item | None:
     """The item of a group of display sets. Fix a missing end time with the start of the next item.
 
@@ -653,7 +666,7 @@ def make_item(
     end = max((t for ds in display_sets if (t := ds.pcs.presentation_timestamp) is not None), default=None)
     if replaced and next_start is not None and all(ds.pcs.object_count > 0 for ds in display_sets[1:]):
         end = next_start
-    image = first_image(display_sets)
+    image = first_image(display_sets, palettes)
     windows = [w for ds in display_sets if (w := ds.wds) and w.window_count > 0]
     x_offset = min((x for w in windows if (x := w.x_offset) is not None), default=None)
     y_offset = min((y for w in windows if (y := w.y_offset) is not None), default=None)

@@ -21,6 +21,8 @@
     pgsrip reads both. Before, only the first was correct
   - Fixed: PGS: a transparent color is not text. Before, some subtitles with
     a border became a black image (#72)
+  - Fixed: PGS: a new image that uses the palette of an earlier image is no
+    longer lost. Before, pgsrip dropped it with the warning `no palette`
   - Fixed: a failed write leaves no partial subtitle file, and with `--force`
     it keeps the old file. Before, the next run skipped the partial file
   - Fixed: `hi` in a file name is Hindi when no language is before it, for

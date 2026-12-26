@@ -10,7 +10,9 @@ Malformed PGS (bad muxing, truncated segments) is the norm, not exceptional. Deg
   not exist, or with a PCS or a WDS that is too short (`DisplaySet.error`), with a warning. `formats/scrub.py`
   keeps these display sets byte for byte: they reproduce the bug.
 - The first palette of an item is the PDS with the `palette_id` of the PCS, else the last PDS. A PDS with no
-  data is ignored. When the first display set has no PDS, the item is dropped, with a warning.
+  data is ignored. When the first display set has no PDS, the item uses the palettes of the earlier display sets of
+  the epoch. This is valid PGS: a new image can use a palette that is already there. An epoch start and an
+  acquisition point forget the earlier palettes. With no palette, the item is dropped, with a warning.
 - A transparent palette entry is not ink. A subtitle can fade in with palette updates, so each entry has the
   value of the time when it is the most visible (`visible_palette`). One palette for the whole item is not
   correct: in a cross-fade, the palette also has the entries of the subtitle before it. A display set
