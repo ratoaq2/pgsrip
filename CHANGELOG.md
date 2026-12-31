@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+  - New: pgsrip supports babelfish 0.7, and still supports babelfish 0.6
+  - Changed: with babelfish 0.7, pgsrip reads a language tag that has a script
+    and a country. `zh-Hans-CN` gives `movie.zh-Hans-CN.srt`. With babelfish
+    0.6, it gives `movie.zh.srt`. To select this track with babelfish 0.7, use
+    `-l zh-Hans-CN`, not `-l zh`
+  - Changed: pgsrip reads `Czechia` in a track name as a country, with trakit
+    0.7.2. `Czech (Czechia)` gives `movie.cs-CZ.srt`. Before, it gave
+    `movie.cs.srt`
+
 ## 0.5.0
 
 **release date:** 2026-12-25

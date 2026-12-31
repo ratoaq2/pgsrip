@@ -25,7 +25,12 @@ def test_scenarios(track, expected):
     actual = track_from_json(track, CODECS.get(track['codec'], Format.PGS))
 
     # then
-    fields = {**vars(actual), **dataclasses.asdict(actual.flags), 'format': actual.format.name.lower()}
+    fields = {
+        **vars(actual),
+        **dataclasses.asdict(actual.flags),
+        'language': str(actual.language),
+        'format': actual.format.name.lower(),
+    }
     del fields['flags']
     # a scenario leaves out the default values: None, False, and the pgs format
     assert {k: v for k, v in fields.items() if v is not None and v is not False and v != 'pgs'} == expected
