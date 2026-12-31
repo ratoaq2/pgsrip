@@ -44,7 +44,7 @@ classifiers = [
 ]
 dependencies = [
     "babelfish>=0.6.1",
-    "cleanit>=0.6.2",
+    "cleanit>=0.6.3",
     "click>=8.5.0",
     "pysrt>=1.1.2",
     "pytesseract>=0.3.10",
