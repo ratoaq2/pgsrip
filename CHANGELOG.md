@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.1
+
+**release date:** 2026-12-31
 
   - New: pgsrip supports babelfish 0.7, and still supports babelfish 0.6
   - Changed: with babelfish 0.7, pgsrip reads a language tag that has a script
