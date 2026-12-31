@@ -242,7 +242,7 @@ wheels = [
 
 [[package]]
 name = "cleanit"
-version = "0.6.1"
+version = "0.6.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appdirs" },
@@ -253,9 +253,9 @@ dependencies = [
     { name = "pysrt" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e5/cb/6c6de421bf8616dd87e35535eb9f7a3194e4850a7742742a91743491af05/cleanit-0.6.1.tar.gz", hash = "sha256:f7c54b8ce15e6331e186f19025daacb4be2fee5f5af76c74f0ae06b36e4d107c", size = 133787, upload-time = "2026-12-26T08:52:16.854Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c7/2b/5fdc2fc7aeafb56096022f9d11c327f19b848df1ea49f70b7f49c8436699/cleanit-0.6.2.tar.gz", hash = "sha256:5786165c8d6aa16d913d0438277fd75db33825c624da0f13db66f64f209aa390", size = 134345, upload-time = "2026-12-31T06:51:06.734Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d4/fb/3c664237995c3975a06c4964f106af95a7d98213dbe491987d83be5b6755/cleanit-0.6.1-py3-none-any.whl", hash = "sha256:21b361f60021b7a70195c509d31e8da866c5ddf0c7fa750ac3a9e69ba89f9850", size = 45990, upload-time = "2026-12-26T08:52:15.97Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/82/e7cd778f8a6b25ad6d00d24524cb0b61500decf31e52075f4ef21e3a8d90/cleanit-0.6.2-py3-none-any.whl", hash = "sha256:d595043c8a0b680444e62f4e73ddd1a3730fd4ca0cf9d2e9a8692fb97ff452bf", size = 46400, upload-time = "2026-12-31T06:51:05.713Z" },
 ]
 
 [[package]]
@@ -989,7 +989,7 @@ dev = [
 requires-dist = [
     { name = "appdirs", specifier = ">=1.4.4" },
     { name = "babelfish", specifier = ">=0.6.1" },
-    { name = "cleanit", specifier = ">=0.6.1" },
+    { name = "cleanit", specifier = ">=0.6.2" },
     { name = "click", specifier = ">=8.5.0" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "onnxruntime", marker = "python_full_version < '3.15' and ((platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'rapidocr') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'rapidocr') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'rapidocr') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'rapidocr') or (platform_machine == 'ARM64' and sys_platform == 'win32' and extra == 'rapidocr'))", specifier = ">=1.30" },
@@ -1000,7 +1000,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rapidocr", marker = "python_full_version < '3.15' and ((platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'rapidocr') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra == 'rapidocr') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'rapidocr') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'rapidocr') or (platform_machine == 'ARM64' and sys_platform == 'win32' and extra == 'rapidocr'))", specifier = ">=3.9,<3.11" },
     { name = "setuptools", specifier = ">=70.1.0" },
-    { name = "trakit", specifier = ">=0.7.1" },
+    { name = "trakit", specifier = ">=0.7.2" },
 ]
 provides-extras = ["rapidocr"]
 
@@ -1711,15 +1711,15 @@ wheels = [
 
 [[package]]
 name = "trakit"
-version = "0.7.1"
+version = "0.7.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "babelfish" },
     { name = "rebulk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/79/ec/07ebeeed4aa0c5b65c1be3a8a85b209e37bdf65601a9f3d63c46fbb0162b/trakit-0.7.1.tar.gz", hash = "sha256:43e53b52a678ae996a76302be126c0ad93036254edc9c535a8d740d38767cc70", size = 49207, upload-time = "2026-12-26T17:02:46.366Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/29/c8b7710006e11b2d78b210e4f73401d48ab361a27b1fb39ac2fa915db6c4/trakit-0.7.2.tar.gz", hash = "sha256:ab10d954ba6a1c11178497e7fc08662049f15ec3da0d792ed1d012ad23326f46", size = 49889, upload-time = "2026-12-31T06:29:29.378Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/66/25/a8b5f59aefb2d11a2d8d953740b953da1c86cedb96c3f04672352f065536/trakit-0.7.1-py3-none-any.whl", hash = "sha256:95aab5eae1ccfc81f880f0b88ce6cd05da9191a691601367c40a89da165aa9d0", size = 25306, upload-time = "2026-12-26T17:02:45.652Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/cc/24dda61eebe6115694b3c162937e9ebb36f1dfb2e34a3d1fd4e7f8c3f06e/trakit-0.7.2-py3-none-any.whl", hash = "sha256:51c437361875abc056873dde709d93f5a4b9b8bba23b46cfe6318a7bfd5e148e", size = 25976, upload-time = "2026-12-31T06:29:28.474Z" },
 ]
 
 [[package]]

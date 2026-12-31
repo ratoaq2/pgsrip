@@ -46,6 +46,10 @@ jobs:
       - name: Run tests
         run: uv run pytest --cov-report term --cov pgsrip -vv tests
 
+      # uv.lock has babelfish 0.6. When it has 0.7, test 0.6 here
+      - name: Run tests with babelfish 0.7
+        run: uv run --with "babelfish>=0.7.0rc1,<0.8" pytest -vv tests
+
   e2e-real-media:
     runs-on: ubuntu-latest
     steps:
