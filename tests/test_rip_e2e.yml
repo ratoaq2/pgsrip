@@ -181,6 +181,38 @@
   expected:
     movie.en.srt: [['00:00:01,000', '00:00:03,000', 'English']]
 
+- name: -l with no country rips each variant of the language to its own file
+  media:
+    name: movie.mkv
+    tracks:
+      - {language: fr-FR, cues: 1, texts: ['France']}
+      - {language: fr-CA, cues: 1, texts: ['Canada']}
+      - {language: en, cues: 1, texts: ['English']}
+  args: ['-l', 'fr']
+  expected:
+    movie.fr-FR.srt: [['00:00:01,000', '00:00:03,000', 'France']]
+    movie.fr-CA.srt: [['00:00:01,000', '00:00:03,000', 'Canada']]
+
+- name: -l with no country selects a track whose name gives the country
+  media:
+    name: movie.mkv
+    tracks:
+      - {language: fr, name: 'French (France)', cues: 1, texts: ['France']}
+  args: ['-l', 'fr']
+  expected:
+    movie.fr-FR.srt: [['00:00:01,000', '00:00:03,000', 'France']]
+
+- name: -l with a country does not select the other variants
+  media:
+    name: movie.mkv
+    tracks:
+      - {language: fr, cues: 1, texts: ['French']}
+      - {language: fr-FR, cues: 1, texts: ['France']}
+      - {language: fr-CA, cues: 1, texts: ['Canada']}
+  args: ['-l', 'fr-FR']
+  expected:
+    movie.fr-FR.srt: [['00:00:01,000', '00:00:03,000', 'France']]
+
 - name: the subtitles are ripped as they are, and only an OCR error is corrected
   media:
     name: movie.mkv

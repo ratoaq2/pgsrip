@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+  - Fixed: `-l fr` also selects the variants of the language, for example
+    `fr-FR` and `fr-CA`. Before, it selected only the tracks with no country,
+    script, or region. `-l fr-FR` still selects only `fr-FR`
+
 ## 0.5.1
 
 **release date:** 2026-12-31

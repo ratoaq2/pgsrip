@@ -85,6 +85,20 @@ A `.idx` file can contain more than one track. pgsrip rips each track to its own
 `mymedia.en.srt` and `mymedia.es.srt`. The language of a track comes from its `id:` line in the `.idx` file. When
 the `.idx` file has no language for a track, the language comes from the file name.
 
+### Select the languages
+
+`--language` selects the tracks of a language. A language with no country, script, or region selects all its
+variants. A more precise language selects only the tracks that have each part that it names:
+
+| Option | Selects | Does not select |
+| --- | --- | --- |
+| `-l fr` | `fr`, `fr-FR`, `fr-CA` | `en` |
+| `-l fr-FR` | `fr-FR` | `fr`, `fr-CA` |
+| `-l zh-Hant` | `zh-Hant`, `zh-Hant-TW` (with babelfish 0.7) | `zh`, `zh-Hans`, `zh-TW` |
+
+Each variant is a different language in the file names and for `--one-per-language`. For example, `-l fr` writes
+`movie.fr-FR.srt` and `movie.fr-CA.srt`. `-l und` selects the tracks with no language.
+
 ### One track or more for each language
 
 By default, pgsrip keeps one track for each combination of language and file name flags. Thus, it rips a plain

@@ -21,6 +21,19 @@ if typing.TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def is_selected(language: Language, languages: typing.Iterable[Language]) -> bool:
+    """True when one of the selected languages is this language, or names fewer parts of it: `fr` selects `fr-CA`."""
+    return any(
+        language.alpha3 == selected.alpha3
+        # a part that the selected language does not name can have any value
+        # babelfish 0.6 has no region, and a getattr with a missing name takes 20 ms there
+        and all(
+            vars(selected).get(part) in (None, vars(language).get(part)) for part in ('country', 'script', 'region')
+        )
+        for selected in languages
+    )
+
+
 class Workspace:
     """The temporary directory of a run: one directory for each subtitle. Use it in a `with` block.
 
@@ -226,7 +239,7 @@ class Media:
         if options.age and self.age > options.age:
             return f'file is older than {options.age}'
 
-        if options.languages and not self.languages.intersection(options.languages):
+        if options.languages and not any(is_selected(lang, options.languages) for lang in self.languages):
             available = ', '.join(sorted(str(lang) for lang in self.languages if lang)) or 'none'
             return f'no track for the selected languages (available: {available})'
 
@@ -238,7 +251,7 @@ class Media:
         for t in self.tracks:
             if t.disabled:
                 continue
-            if options.languages and t.language not in options.languages:
+            if options.languages and not is_selected(t.language, options.languages):
                 logger.debug('Skipping track %s:%s in %s: language not selected', t.id, t.language, self)
                 continue
             candidates.append(t)
