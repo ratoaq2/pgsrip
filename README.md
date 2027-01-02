@@ -172,7 +172,7 @@ file of one `--format` is missing, pgsrip writes only that file.
 
 | Option | What it does |
 | --- | --- |
-| `-l`, `--language` | Rip only this language, for example `en` or `pt-BR`. You can use it more than one time. |
+| `-l`, `--language` | Rip only this language, for example `en` or `pt-BR`. `pt` also selects `pt-BR` and `pt-PT`. You can use it more than one time. See [Languages](docs/usage.md#select-the-languages). |
 | `-f`, `--force` | Rip again and replace the subtitle files that exist. |
 | `--format` | Output format. `srt` is the default and the only format. You can use it more than one time. |
 | `--with FLAG` | Rip only the tracks with this flag, for example `forced` or `sdh`. |

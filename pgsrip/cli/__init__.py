@@ -287,7 +287,7 @@ language_option = click.option(
     '--language',
     type=LANGUAGE,
     multiple=True,
-    help='Language as IETF code, e.g. en, pt-BR (can be used multiple times).',
+    help='Language as IETF code, e.g. en, pt-BR (can be used multiple times). pt also selects pt-BR and pt-PT.',
 )
 #: the help of --all is different for each command
 all_option = functools.partial(click.option, '--all', 'all_tracks', is_flag=True, default=False)
