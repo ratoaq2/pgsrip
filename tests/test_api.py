@@ -497,6 +497,64 @@ def test_a_disabled_track_does_not_match_the_languages(tmp_path, mkvmerge):
     assert filtered_out[0].reason == 'no track for the selected languages (available: de)'
 
 
+#: the country is before the script in `zh-TW-Hant`: babelfish 0.6 cannot read `zh-Hant-TW`
+VARIANTS = ['fr', 'fr-FR', 'fr-CA', 'zh', 'zh-Hans', 'zh-TW', 'zh-TW-Hant', 'zh-Hant', 'es-ES', 'es-419', 'und']
+
+
+@pytest.mark.parametrize(
+    'languages, expected',
+    [
+        ([], VARIANTS),
+        (['fr'], ['fr', 'fr-FR', 'fr-CA']),
+        (['fr-FR'], ['fr-FR']),
+        (['fr', 'fr-FR'], ['fr', 'fr-FR', 'fr-CA']),
+        (['fr-CA', 'es'], ['fr-CA', 'es-ES', 'es-419']),
+        (['fr-BE'], []),
+        (['zh'], ['zh', 'zh-Hans', 'zh-TW', 'zh-TW-Hant', 'zh-Hant']),
+        (['zh-Hant'], ['zh-TW-Hant', 'zh-Hant']),
+        (['zh-TW'], ['zh-TW', 'zh-TW-Hant']),
+        (['zh-TW-Hant'], ['zh-TW-Hant']),
+        (['es-419'], ['es-419']),
+        (['und'], ['und']),
+        (['und-FR'], []),
+        (['de'], []),
+    ],
+)
+def test_a_selected_language_selects_its_variants(tmp_path, mkvmerge, languages, expected):
+    mkvmerge(tracks=[pgs_track(track_id=i, language='und', language_ietf=tag) for i, tag in enumerate(VARIANTS)])
+    path = create_file(tmp_path, 'movie.mkv')
+    options = Options(languages=frozenset(map(Language.fromietf, languages)))
+
+    subtitles = Media(path).subtitles(options)
+
+    assert [subtitle.language for subtitle in subtitles] == [Language.fromietf(tag) for tag in expected]
+
+
+@pytest.mark.parametrize(
+    'language, track, selected',
+    [
+        ('fr', 'fr-FR', True),
+        ('zh', 'zh-Hans', True),
+        ('es', 'es-419', True),
+        ('und', 'und', True),
+        ('fr-FR', 'fr', False),
+        ('fr-FR', 'fr-CA', False),
+        ('zh-Hant', 'zh', False),
+        ('zh-Hant', 'zh-Hans', False),
+        ('de', 'fr-FR', False),
+        ('fr', 'und', False),
+        ('und', 'fr-FR', False),
+    ],
+)
+def test_scan_and_subtitles_select_the_same_languages(tmp_path, mkvmerge, language, track, selected):
+    mkvmerge(tracks=[pgs_track(language='und', language_ietf=track)])
+    path = create_file(tmp_path, 'movie.mkv')
+    options = Options(languages=frozenset({Language.fromietf(language)}))
+
+    assert bool(scan(path, options).media) is selected
+    assert bool(Media(path).subtitles(options)) is selected
+
+
 class PreparedEngine(OcrEngine):
     """Reads only the languages that it prepared."""
 
